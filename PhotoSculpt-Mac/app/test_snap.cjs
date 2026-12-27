@@ -96,3 +96,29 @@ cropDraft=cropBox.slice();assert(!canRotate());
 cropDraft=null;view='source';assert(!canRotate());
 view='result';assert(!canRotate());
 `,sandbox);
+
+// A pitch change at fixed yaw may clip corners but must not shrink the plate.
+{
+ const fake={
+  drawImage(){},putImageData(){},
+  getImageData:()=>({data:new Uint8ClampedArray(16)}),
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
+ };
+ const camera=vm.createContext({window:{devicePixelRatio:1},document:{
+  createElement:()=>({getContext:()=>fake})},requestAnimationFrame:fn=>{fn();return 0}});
+ vm.runInContext(fs.readFileSync('web/relief-view.js','utf8'),camera);
+ let pixels;
+ fake.putImageData=img=>{pixels=img.data};
+ camera.target={canvas:{width:200,height:100,getBoundingClientRect:()=>({width:200,height:100})},
+  clearRect(){},drawImage(){}};
+ function span(yaw,pitch){
+  vm.runInContext('ReliefView.rotate('+yaw+','+pitch+',()=>{});ReliefView.render(target,{width:2,height:2},200,100,2,6)',camera);
+  const columns=new Set();
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i])columns.add((i>>2)%200);
+  return columns.size;
+ }
+ assert.equal(span(0,0),200);
+ const tilted=span(Math.PI/4,0);
+ assert(Math.abs(tilted-202/Math.sqrt(2))<2);
+ assert.equal(span(0,Math.PI/4),tilted);
+}
