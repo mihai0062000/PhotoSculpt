@@ -64,6 +64,12 @@ Hover over a setting or select its question mark to see how it affects the resul
 
 Select **Default** beside a slider to restore only that setting. The button is disabled at its original value. Offset and Amplitude reset only for the selected person. When a preview is available it updates automatically.
 
+## Rotate the shaded relief
+
+Choose **Shaded relief** after calculating depth. Drag horizontally or vertically with a mouse or one finger to rotate the surface, sides and back. Focus the canvas and use the arrow keys for 5° steps. **Reset view** restores the original shaded image and Fit zoom. Crop opens in the front view.
+
+Rotation runs locally in the browser. The mesh samples the current 8-bit preview and uses the print width, aspect ratio, base and relief height. It uses fewer points during motion, then refines the view on release. The lighting and mesh are approximate. Rotation leaves the crop, depth data, 16-bit PNG and STL orientation unchanged.
+
 ## Remove an unwanted border
 
 1. Calculate depth in any mode, then choose **Crop**. The frame opens on the full shaded relief.
@@ -374,6 +380,8 @@ Cloud initially returns token and expires in Unix seconds. Only the cloud API su
 ```json
 {"action":"status","token":"RECEIVED_TOKEN","settings":{"people":[]}}
 ```
+
+The editors share relief-view.js. It builds an orthographic preview mesh with a closed perimeter and a flat back, using at most 180 samples on the longest side during drag and 640 at rest. The software depth buffer resolves overlapping triangles. The renderer requires no external libraries or network calls. Keep the script in both deployment file lists.
 
 An optional top-level `crop_box` on preview, png and stl requests contains integer pixel boundaries [left, top, right, bottom] on the full processed map, with exclusive right and bottom. Each axis must retain at least two pixels. Send the rectangle on each request. Omit it to restore the full field. Composition and RGB engraving use full coordinates. Slicing precedes lighting and meshing, so the mesh has a new closed perimeter. Preview responses include full_shape in height, width order and a full_lit overview for editing when cropped.
 

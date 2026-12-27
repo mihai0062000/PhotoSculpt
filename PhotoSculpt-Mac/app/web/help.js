@@ -44,7 +44,8 @@ const tips={
  remove:"Delete the selected closed outline and its settings. This cannot be undone.",
  source:"Return to the source image to draw or adjust references.",
  result:"Inspect the height map. Light areas protrude and dark areas recede.",
- lit:"Preview the surface under angled light. This does not simulate printed layers or change the export.",
+ lit:"Drag the shaded relief to inspect its surface and base in 3D. Rotation changes only the preview.",
+ resetView:"Restore the original front lighting, viewing angle and Fit zoom. Keep the crop and print settings.",
  run:"Compute the depth maps. Recalculate after changing the model, resolution, mode or outlines. Sliders reuse the existing maps.",
  png:"Download the current height map as a 16-bit grayscale PNG. Base thickness is excluded.",
  stl:"Download a closed rectangular solid. Import it in millimeters and check its size in the slicer."
