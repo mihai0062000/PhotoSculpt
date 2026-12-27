@@ -8,9 +8,9 @@ The Mac and cloud editions share an English editor and the same relief calculati
 
 **First installation?** Follow the [Mac instructions](PhotoSculpt-Mac/README.txt). To publish, read the [cloud guide](PhotoSculpt-Cloud/README.md) first. Deployment is optional and can incur charges.
 
-## Handoff prompt
+## New sessions
 
-> Continue PhotoSculpt in English. Read START-HERE.md, docs/00-handoff.md and docs/02-decisions.md, then inspect the relevant code. Keep the offline Mac edition working. We want recognizable monochrome reliefs from original color photos, including groups. Discuss changes to the underlying image method with me before implementing them. Keep one outline per person, direct transitions at shared edges, Global without background filtering by default, optional RGB detail and model selection in the browser. Run checks/parity.py for common processing changes. Separate actual measurements, visual preferences, simulations and untested assumptions in your report. Do not deploy, send personal photos off-device or delete files unless I ask. My next task is …
+Share the repository URL and the requested change. Start with [AGENTS.md](AGENTS.md) and [the consolidated project context](CONTEXT-AI.md). Use current main for implementation details.
 
 ## Contents
 
@@ -23,5 +23,6 @@ The Mac and cloud editions share an English editor and the same relief calculati
 - [06 • Tests and print protocol](docs/06-validation.md)
 - [07 • Troubleshooting, roadmap and experiment record](docs/07-next.md)
 - [08 • Mac storage and cleanup](docs/08-storage.md)
+- [Production deployment and rollback](docs/deployment.md)
 
-For a new AI session, share this repository and the prompt. If the assistant cannot open archives, start with [CONTEXT-AI.md](CONTEXT-AI.md) and provide the relevant sources separately. To update the standalone text from these guides, run python checks/context.py in the bundle root.
+Run `python checks/context.py` from the repository root after changing AGENTS.md, the numbered chapters or docs/deployment.md.

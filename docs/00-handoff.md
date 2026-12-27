@@ -16,7 +16,7 @@ The deliverable is a 2.5D height field. Each XY position has one surface height.
 
 ## What has been verified
 
-The local line originated in V12. Real CPU inference was performed, including extreme image ratios. The user reported that the local app appeared to work. A controlled M1 timing study is still missing. V13 introduced separate cloud functions and session storage. The new processing path ran locally with real Base weights on CPU. The deployment sequence was simulated with substitutes. No production URL, live T4 result or actual cost is established by this bundle.
+The local line originated in V12. Real CPU inference was performed, including extreme image ratios. The user reported that the local app appeared to work. A controlled M1 timing study is still missing. V13 introduced separate cloud functions and session storage. The new processing path ran locally with real Base weights on CPU. The original deployment experiments used substitutes. Later, [PR #1](https://github.com/mihai0062000/PhotoSculpt/pull/1) introduced automatic production releases. [PR #2](https://github.com/mihai0062000/PhotoSculpt/pull/2) set the website title to PhotoSculpt. Both production jobs passed. The release checks verify connectivity and served files. Live GPU inference quality and actual cost require separate measurements.
 
 V14 added automatic edge tracing, click-level undo and optional background filtering. V15 adds English throughout, a Mac storage report and targeted cleanup, plus temporary package caching for new uv package installations. The current model and geometry logic is inherited from V14. Folder names and service identifiers remain stable for compatibility.
 
@@ -24,4 +24,4 @@ The two editions produce matching synthetic PNG and STL output in the parity tes
 
 ## Where to resume
 
-Check whether the user has deployed since receiving this bundle. If so, ask only for a sanitized error or verification result when needed. After an authorized deployment run verify.command, then compare the same source and contours on Mac and cloud. Keep proposed features separate from approved work. A newer user instruction governs intent. The current implementation governs claims about behavior.
+Follow AGENTS.md for the release workflow. The production URL retains the original atelier-relief hostname. Look up current PRs and workflow runs in GitHub. Run verify.command only for an explicitly requested live inference test with the appropriate local settings. It consumes one calculation. Keep proposed features separate from approved work.
