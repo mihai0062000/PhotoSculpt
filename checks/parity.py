@@ -20,6 +20,7 @@ def example():
                 contours=[[[0,0],[.5,0],[.5,1],[0,1]],[[.5,0],[1,0],[1,1],[.5,1]]])
 
 def check(side):
+    import numpy as np
     from PIL import Image
     if side=="mac":
         sys.path.insert(0,str(ROOT/"PhotoSculpt-Mac/app"))
@@ -50,6 +51,19 @@ def check(side):
             else:
                 assert len(output)==84+50*int.from_bytes(output[80:84],"little")
             hashes[f"{mode}-{r}-{action}"]=hashlib.sha256(output).hexdigest()
+            job.crop_box=(8,12,152,84)
+            cropped=export().body
+            if action=="png":
+                original=np.asarray(Image.open(io.BytesIO(output)))
+                trimmed=np.asarray(Image.open(io.BytesIO(cropped)))
+                assert cropped[24]==16 and np.array_equal(trimmed,original[12:84,8:152])
+            else:
+                triangles=np.frombuffer(cropped,offset=84,dtype=[("normal","<f4",3),("xyz","<f4",(3,3)),("attr","<u2")])["xyz"]
+                assert np.allclose(triangles.max(axis=(0,1))[:2],(100,50))
+                assert np.allclose(triangles.min(axis=(0,1)),(0,0,0))
+            hashes[f"{mode}-{r}-{action}-crop"]=hashlib.sha256(cropped).hexdigest()
+            job.crop_box=None
+            assert export().body==output
     assert len({hashes[f"individual-{i}-png"] for i in (0,8,20)})==3
     return hashes
 
@@ -61,5 +75,5 @@ if __name__=="__main__":
             return json.loads(subprocess.check_output([sys.executable,__file__,side],cwd=ROOT))
         left,right=collect("mac"),collect("cloud")
         if left!=right: raise SystemExit("Differences between local and cloud: "+str([k for k in left if left[k]!=right.get(k)]))
-        print("OK · 5 settings × 2 exports matched on synthetic data")
+        print("OK · 5 settings × 2 exports × full and cropped matched on synthetic data")
         print(json.dumps(left,indent=2))

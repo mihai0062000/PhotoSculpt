@@ -1,6 +1,10 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ crop:"Trim the shaded relief without running depth estimation again. Drag edges or enter pixel margins.",
+ resetCrop:"Restore the full relief and both exports. Your settings and contours stay in place.",
+ applyCrop:"Keep the selected area in Depth, Shaded relief, PNG and STL. Print height follows the new aspect ratio.",
+ cancelCrop:"Discard the current edits to the crop frame.",
  mode:"RGB photo estimates depth from a color image. PNG depth map uses a grayscale height map you already have and skips the AI model.",
  file:"Choose a JPG or PNG up to 24 MB and 25 megapixels. Loading another image clears the current contours.",
  network:"Small runs faster. Base may preserve more detail around eyes and hair. Try Base at 518 px for portraits. Base is licensed for noncommercial use.",

@@ -64,6 +64,15 @@ Hover over a setting or select its question mark to see how it affects the resul
 
 Select **Default** beside a slider to restore only that setting. The button is disabled at its original value. Offset and Amplitude reset only for the selected person. When a preview is available it updates automatically.
 
+## Remove an unwanted border
+
+1. Calculate depth in any mode, then choose **Crop**. The frame opens on the full shaded relief.
+2. Drag the top handle below the unwanted band or enter the number of rows to remove in **Top**. Drag corners for two edges, or drag inside to reposition the frame. Margins use processed depth pixels. Check the dimensions beside the controls.
+3. Choose **Apply crop**. Depth, Shaded relief, the 16-bit PNG and the solid STL now use that same rectangle. Width stays fixed in millimetres. Trimming the sides therefore enlarges the remaining features at print scale.
+4. Use **Edit crop** to revise it, **Cancel** to discard pending changes, or **Reset crop** to restore the full map without another inference. Source always shows the original image with its contours. Loading a new image or invalidating the depth calculation resets the crop.
+
+Cropping removes geometry after depth estimation. It cannot undo any effect the border already had on the model prediction.
+
 ## Reference run
 
 1. Choose RGB photo and load a JPG or PNG. Convert HEIC first. Check orientation and remove decorative borders from the source if needed. A banner can look like a physical ridge.
@@ -365,6 +374,8 @@ Cloud initially returns token and expires in Unix seconds. Only the cloud API su
 ```json
 {"action":"status","token":"RECEIVED_TOKEN","settings":{"people":[]}}
 ```
+
+An optional top-level `crop_box` on preview, png and stl requests contains integer pixel boundaries [left, top, right, bottom] on the full processed map, with exclusive right and bottom. Each axis must retain at least two pixels. Send the rectangle on each request. Omit it to restore the full field. Composition and RGB engraving use full coordinates. Slicing precedes lighting and meshing, so the mesh has a new closed perimeter. Preview responses include full_shape in height, width order and a full_lit overview for editing when cropped.
 
 States include queued, running, ready and failed. Progress may include label, done and total. For preview, png and stl replace action, include the token, preserve settings and dimensions, and omit image, rgb and contours. The server does not retain every control value. Different defaults can make exports disagree with previews.
 
