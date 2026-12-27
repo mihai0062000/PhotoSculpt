@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
-const cfg={people:[],pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
+const personDefaults={gain:.6,offset:0,anchor:null};
+const defaults={pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
+const cfg={...defaults,people:[]};
 let im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
 const msg=s=>$('msg').textContent=s;
 const colors=['#73f5c2','#f7a16d','#81c9ff','#eb92f5','#ffe35d'];
@@ -106,7 +108,7 @@ function finishContour(){
  });
  if(parents.some(p=>p.length>2000))return msg('A contour would exceed 2,000 points.');
  contours=[...parents,next];markShared();
- resetDraw();cfg.people.push({gain:.6,offset:0,anchor:null});idx=contours.length-1;
+ resetDraw();cfg.people.push({...personDefaults});idx=contours.length-1;
  invalidate();update();msg('Contour closed. Shared edges stay pink.');
 }
 function markShared(){
@@ -162,11 +164,27 @@ function paint(){
 }
 function invalidate(){serial++;token='';preview=lit=null;view='source';clearTimeout(timer);paint()}
 function range(group,obj,key,label,min,max,step){
- let row=document.createElement('label');row.textContent=label;
- let out=document.createElement('output'),input=document.createElement('input');
- if(input.dataset)input.dataset.setting=key;Object.assign(input,{type:'range',min,max,step,value:obj[key]});out.textContent=input.value;
- input.oninput=()=>{obj[key]=+input.value;out.textContent=input.value;schedule()};
- if(key==='feather')input.oninput=()=>{obj[key]=+input.value;out.textContent=+input.value===0?'0 · exact':input.value;schedule()};row.append(out,input);$(group).append(row)
+ const initial=(group==='local'?personDefaults:defaults)[key];
+ const row=document.createElement('div'),caption=document.createElement('label');
+ const out=document.createElement('output'),input=document.createElement('input');
+ const reset=document.createElement('button');
+ row.className='sliderRow';
+ caption.textContent=label;
+ if(input.dataset)input.dataset.setting=key;
+ Object.assign(input,{id:'slider-'+key,type:'range',min,max,step,value:obj[key]});
+ caption.htmlFor=input.id;
+ Object.assign(reset,{type:'button',className:'sliderReset',textContent:'Default',
+  title:'Reset '+label+' to '+initial,ariaLabel:'Reset '+label+' to default ('+initial+')'});
+ function display(){
+  out.textContent=key==='feather' && +input.value===0?'0 · exact':input.value;
+  reset.disabled=+input.value===initial;
+ }
+ input.oninput=()=>{obj[key]=+input.value;display();schedule()};
+ reset.onclick=()=>{input.value=initial;input.oninput()};
+ display();
+ caption.append(out,input);
+ row.append(caption,reset);
+ $(group).append(row)
 }
 function update(){
  $('layers').replaceChildren(...contours.map((_,i)=>new Option('Person '+(i+1),i)));
