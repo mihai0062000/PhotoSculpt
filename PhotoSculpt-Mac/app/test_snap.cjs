@@ -1,6 +1,6 @@
 // Exercise the canvas event handlers with a minimal DOM in Node.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const item=()=>({parentElement:{clientWidth:1000},style:{},append(){},replaceChildren(){},getBoundingClientRect:()=>({width:1000,height:800,left:0,top:0}),getContext:()=>new Proxy({},{get:()=>()=>{}})});
+const item=()=>({parentElement:{clientWidth:1000},style:{},children:[],append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},getBoundingClientRect:()=>({width:1000,height:800,left:0,top:0}),getContext:()=>new Proxy({},{get:()=>()=>{}})});
 const elements=Object.fromEntries([...fs.readFileSync('web/index.html','utf8').matchAll(/id="(.*?)"/g)].map(m=>[m[1],item()]));
 elements.pipeline.value='global';
 let handler;const sandbox=vm.createContext({key:e=>handler(e),window:{addEventListener(t,fn){if(t==="keydown")handler=fn}},innerHeight:900,document:{getElementById:id=>elements[id],createElement:item},Option:function(){},console,assert,clearTimeout,setTimeout});
@@ -47,5 +47,31 @@ for(const [width,height] of [[640,480],[480,640],[640,40],[40,640]]){
   $('zoom').value=zoom;fit();
   assert(Math.abs(parseFloat(c.style.width)/parseFloat(c.style.height)-width/height)<1e-8);
  }
+}
+`,sandbox);
+
+vm.runInContext(`
+{
+ const values={amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,offset:0,gain:.6};
+ contours=contours.slice(0,2);cfg.people=[{gain:1.2,offset:.3},{gain:1,offset:.2}];
+ idx=0;update();
+ let total=0;
+ for(const id of ['all','level','fade','scene','contrast','global','local']){
+  for(const [caption,reset] of $(id).children.map(row=>row.children)){
+   const [out,input]=caption.children,key=input.id.slice(7);
+   const target=id==='local'?cfg.people[0]:cfg;
+   input.value=values[key]===input.min?input.max:input.min;
+   input.oninput();
+   assert.equal(reset.disabled,false);
+   reset.onclick();
+   assert.equal(target[key],values[key]);
+   assert.equal(out.textContent,values[key]);
+   assert.equal(reset.disabled,true);
+   total++;
+  }
+ }
+ assert.equal(total,12);
+ assert.equal(cfg.people[1].gain,1);
+ assert.equal(cfg.people[1].offset,.2);
 }
 `,sandbox);

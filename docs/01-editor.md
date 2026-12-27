@@ -2,6 +2,8 @@
 
 Hover over a setting or select its question mark to see how it affects the result. Press Escape to dismiss help. Per-person controls appear after closing a contour.
 
+Select **Default** beside a slider to restore only that setting. The button is disabled at its original value. Offset and Amplitude reset only for the selected person. When a preview is available it updates automatically.
+
 ## Reference run
 
 1. Choose RGB photo and load a JPG or PNG. Convert HEIC first. Check orientation and remove decorative borders from the source if needed. A banner can look like a physical ridge.
