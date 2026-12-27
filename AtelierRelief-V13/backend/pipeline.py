@@ -1,0 +1,118 @@
+import io, base64
+import numpy as np
+from PIL import Image,ImageOps
+from fastapi import Response
+from pydantic import BaseModel,Field,ConfigDict
+from typing import Annotated,Literal
+from scene import scene,texture,engrave,illuminate
+from engine import crop,prepare_snip,compose
+from solid import mesh,binary
+from model import prepare,restore,active_size
+
+Unit=Annotated[float,Field(ge=0,le=1)]
+class Config(BaseModel):
+    model_config=ConfigDict(allow_inf_nan=False,extra='forbid')
+class Layer(Config):
+    anchor:tuple[Unit,Unit,Unit]|None=None
+    gain:float=Field(.6,ge=0,le=2)
+    offset:float=Field(0,ge=-1,le=1)
+class Settings(Config):
+    people:list[Layer]=Field(max_length=12)
+    low:float=Field(2,ge=0,le=49)
+    high:float=Field(98,ge=51,le=100)
+    level:Unit=.55
+    pipeline:Literal["global","individual","exact","blend","classic"]="global"
+    foreground:bool=False
+    cut:Unit=.22
+    contrast:float=Field(.78,ge=0,le=2)
+    amount:float=Field(0,ge=0,le=.6)
+    keep:bool=True
+    background:Unit=.15
+    bands:float=Field(0,ge=0,le=2)
+    detail:float=Field(0,ge=0,le=2)
+    feather:float=Field(8,ge=0,le=100)
+class Job(Config):
+    action:Literal['infer','preview','png','stl','status']
+    token:str=Field('',max_length=64)
+    rgb:str=Field('',max_length=32000000)
+    top:int=Field(0,ge=0,le=25000)
+    image:str=Field('',max_length=32000000)
+    network:Literal["small","base"]="small"
+    resolution:Literal[518,770,1036]=518
+    mode:Literal['photo','map']='photo'
+    contours:list[Annotated[list[tuple[Unit,Unit]],Field(min_length=3,max_length=2000)]]=Field(default_factory=list,max_length=12)
+    settings:Settings
+    width:float=Field(160,ge=10,le=500)
+    base:float=Field(2,ge=.5,le=20)
+    relief:float=Field(4,ge=.1,le=35)
+    pitch:float=Field(.2,ge=.08,le=1)
+def encode(im):
+    stream=io.BytesIO();im.save(stream,'PNG');return stream.getvalue()
+
+def calculate(j,infer,progress):
+    if j.settings.pipeline!='global' and not j.contours:raise ValueError('Add at least one contour.')
+    raw=base64.b64decode(j.image,validate=True)
+    im=Image.open(io.BytesIO(raw))
+    if im.format not in ('JPEG','PNG') or im.width*im.height>25000000:raise ValueError('Select a JPG or PNG up to 25 MP.')
+    fmt=im.format;im=ImageOps.exif_transpose(im)
+    if j.mode=="map" and (im.mode not in ['L','I;16','I','I;16B'] or fmt=="JPEG"):
+        raise ValueError('Use an 8-bit or 16-bit grayscale PNG.')
+    if j.mode=='photo': im=im.convert('RGB')
+    photo=im if j.mode=="photo" else None
+    if j.mode=="map" and j.rgb:
+        photo=Image.open(io.BytesIO(base64.b64decode(j.rgb,validate=True)))
+        if photo.width*photo.height>25000000 or photo.format not in ("JPEG","PNG"): raise ValueError("RGB invalid.")
+        photo=ImageOps.exif_transpose(photo).convert("RGB")
+        if photo.width!=im.width or photo.height<im.height+j.top: raise ValueError("The RGB photo must match the width and be tall enough for the crop.")
+        photo=photo.crop((0,j.top,im.width,j.top+im.height))
+    original=im.size
+    im.thumbnail((2048,2048),Image.Resampling.LANCZOS)
+    records,tensors,coords=[],[],[]
+    area=0
+    for poly in [None]+([] if j.settings.pipeline=='global' else j.contours):
+        box,mask=crop(im,poly)
+        area+=mask.size
+        if area>24000000: raise ValueError('The combined crops exceed the pixel budget.')
+        source=prepare_snip(im.crop(box),mask,j.mode)
+        if j.mode=='photo':
+            x,where=prepare(source,j.resolution)
+            tensors.append(x)
+            coords.append(where)
+            source=None
+        records.append((box,source,mask))
+    info="PNG depth map · CPU"
+    if tensors:
+        aw,ah=active_size(*im.size,j.resolution)
+        info=f"{j.network.title()} · {j.resolution} · {aw} × {ah} px · T4"
+        progress("Starting inference",0,len(records))
+        for i,out in enumerate(infer(j.network,tensors)):
+            box,_,mask=records[i]
+            records[i]=(box,restore(out,coords[i]),mask)
+            progress("Background" if not i else f"Person {i}",i+1,len(records))
+        if any(layer[1] is None for layer in records):
+            raise RuntimeError("Incomplete depth predictions")
+    return dict(ratio=original[1]/original[0],info=info,layers=records,
+                tex=texture(photo.resize(im.size)) if photo else None)
+
+def render(j,state):
+    state["prepared"]={}
+    if j.settings.pipeline=='global':
+        z,notes=scene(state['layers'][:1],j.settings)
+    elif len(state['layers'])<2 or len(j.settings.people)+1!=len(state['layers']):raise ValueError('Contour count mismatch.')
+    elif j.settings.pipeline=='classic':
+        z,notes=compose(state['layers'],j.settings)
+    else:
+        cache=state['prepared']
+        if cache and next(iter(cache))[1:]!=(j.settings.pipeline in ('individual','exact'),j.settings.contrast):
+            cache.clear()
+        z,notes=scene(state['layers'],j.settings,cache)
+    if j.settings.amount:
+        if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
+        else: z=engrave(z,state['tex'],j.settings.amount,j.relief)
+    if j.action=='png':
+        return Response(encode(Image.fromarray(np.rint(z*65535).astype('uint16'))),media_type='image/png')
+    if j.action=='stl':
+        return Response(binary(*mesh(z,j.width,j.base,j.relief,j.pitch,state["ratio"])),media_type='model/stl')
+    im=Image.fromarray(np.rint(z*255).astype('uint8'));im.thumbnail((1200,1200))
+    lit=Image.fromarray(illuminate(z,j.width,j.relief));lit.thumbnail((1550,1550))
+    return dict(info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape)

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Relief · Mac 15</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f4f3ee;color:#192f30;font:15px/1.45 system-ui}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 4vw;background:#142f30;color:#fff}h1{font:normal 28px Georgia;margin:0}main{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:24px;padding:24px 4vw}button,select,.file{cursor:pointer;background:white;border:1px solid #c8d0ca;border-radius:8px;color:#143433;padding:10px 13px;font:inherit}button:hover,.file:hover{border-color:#268477}button:disabled{opacity:.5;cursor:default}.primary,.file{background:#a2e3bf;color:#10362d;border-color:transparent;font-weight:600}.stage{position:relative;background:#203536;display:flex;max-height:62vh;min-height:32vh;margin:16px 0;border-radius:12px;overflow:auto;color:#def5ec}section{min-width:0}#tip,canvas{margin:auto}canvas{flex:none;height:auto;display:block;cursor:crosshair;touch-action:none}canvas[hidden]{display:none}aside{background:white;border:1px solid #dde1d8;border-radius:14px;padding:18px}h2{font:normal 21px Georgia;margin:0 0 14px}hr{border:none;border-top:1px solid #dfe4de;margin:18px 0}label{display:block}input{accent-color:#287564;max-width:100%}input[type=range]{width:100%;margin:6px 0 11px}output{float:right;font-variant-numeric:tabular-nums}input[type=number]{font:inherit;width:100%;padding:6px;border:1px solid #d0dad4;border-radius:6px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}#msg{color:#87452e;white-space:pre-line}p,small{font-size:14px}#layers{width:100%;margin-bottom:10px}#run{background:#175548;color:#fff}.focus{position:sticky;top:15px}#tip{padding:28px;text-align:center}button.active{outline:2px solid #308e7b} @media(max-width:850px){main{grid-template-columns:1fr}.focus{position:static}}
+#drawing{gap:7px;margin:8px 0}#draw{background:#175548;color:white}#undo{font-weight:600}#drawTip{display:block;margin:6px 0 10px}#drawTip b{background:#ff299b;display:inline-block;width:22px;height:5px;border-radius:4px;vertical-align:middle}#filterRow{padding:10px 0}#count{font-size:13px;min-width:76px}#drawing button{padding:8px 10px}.stage{border-radius:3px}
+</style>
+<header><h1>Atelier Relief · Mac 15</h1><nav><select id="mode" aria-label="Input type"><option value="photo">RGB photo</option><option value="map">PNG depth map</option></select><label class="file">Load image<input hidden type="file" id="file" accept="image/png,image/jpeg"></label></nav></header>
+<main><section><div class="focus"><div id="resGroup"><div class="line"><label>Model <select id="network"><option value="small">Small</option><option value="base">Base</option></select></label><label>Target resolution · short side <select id="resolution"><option value="518">518 px</option><option value="770">770 px</option><option value="1036">1036 px</option></select></label></div><small id="modelHint">Small · fast · Apache 2.0</small></div><label>Processing <select id="pipeline"><option value="global">Global · fast</option><option value="individual">Individual · adjustable blend</option><option value="classic">Classic · clipping and background</option></select></label>
+<p id="guide"></p><nav id="drawing">
+<button id="draw">+ Add person</button>
+<button id="undo" title="⌘Z, Ctrl+Z or Backspace">↶ Undo last click</button>
+<button id="flip" hidden>Switch arc</button>
+<button id="flipClose" hidden>Switch closing arc</button>
+<button id="close" class="primary">Close contour</button>
+<button id="cancel">Cancel drawing</button><span id="count"></span></nav>
+<small id="drawTip" hidden><b></b> Pink marks shared edges. Dotted lines show the preview. ⌘Z undoes a click. Hold Option to skip snapping.</small>
+<div class="line" id="zoomBar" hidden><label>Zoom <select id="zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><small id="aspect"></small></div>
+<div class="stage"><div id="tip">Load a photo or a depth map.<br>Global mode works without contours.</div><canvas id="canvas" hidden></canvas></div>
+<nav><button id="source">Source</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="run">Calculate depth</button></nav>
+<p id="msg" role="status">Models run locally on this Mac.</p><small>The last contour is on top. Shading previews the lighting. Exports use the underlying height data.</small></div></section>
+<aside><div id="persons"><h2>People</h2><select id="layers" aria-label="Person"></select><div class="line"><button id="anchor">Face reference</button><button id="remove">Remove</button></div><p>Drag to mark a reference circle over the cheeks and forehead. Leave it empty to use the interior of the contour.</p><div id="local"></div><hr></div>
+<h2>Scene and texture</h2>
+
+<div id="mapTools" hidden><p>Optionally add an aligned RGB photo of the same width.</p>
+<input id="rgb" type="file" accept="image/png,image/jpeg">
+<label>RGB top crop · px<input id="top" type="number" value="0" min="0"></label></div>
+<div id="all"></div><div id="level"></div><div id="fade"></div><label id="filterRow"><input type="checkbox" id="foreground"> Filter background by depth</label><div id="scene"></div><div id="contrast"></div><div id="classic" hidden><div id="global"></div><label><input id="keep" type="checkbox" checked> Keep background</label></div>
+<hr><h2>Print dimensions</h2><div class="dims" id="dims"></div><p id="estimate"></p><nav><button id="png">16-bit PNG</button><button id="stl" class="primary">Export STL</button></nav></aside></main>
+<script src="snap.js?v=15"></script><script src="app.js?v=15"></script></html>

@@ -1,0 +1,310 @@
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
+const cfg={people:[],pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
+let im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
+const msg=s=>$('msg').textContent=s;
+const colors=['#73f5c2','#f7a16d','#81c9ff','#eb92f5','#ffe35d'];
+const frame=[[0,0],[1,0],[1,1],[0,1]];
+const pink='#ff299b';
+let hover=null, closing=null, paintedEdges=[], steps=[];
+function resetDraw(){
+ tool='';draft=[];steps=[];drag=null;hover=closing=null;
+}
+function syncDraw(){
+ const locked=tool==='polygon';
+ $('draw').disabled=locked;
+ $('layers').disabled=locked;
+ $('anchor').disabled=$('remove').disabled=locked||!contours.length;
+ $('flip').hidden=!locked;$('flip').disabled=!steps.at(-1)?.arc;
+ $('flipClose').hidden=!locked;$('flipClose').disabled=!closing;
+ $('close').disabled=!locked||steps.length<3;
+ $('undo').disabled=!steps.length;
+ $('cancel').disabled=!locked&&tool!=='ref';
+ $('drawTip').hidden=!locked;
+ $('count').textContent=locked?steps.length+(steps.length===1?' click':' clicks'):'';
+}
+function startDraw(){
+ if(!im)return msg('Load an image first.');
+ if(contours.length>=12)return msg('You can add up to 12 people.');
+ resetDraw();view='source';tool='polygon';clearTimeout(timer);serial++;
+ paint();msg('Click to add points. Two clicks on the same outline trace the edge between them.');
+}
+const same=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-9;
+const boundary=i=>i===-1?frame:contours[i];
+function pick(e){
+ const p=point(e),{width:w,height:h}=c.getBoundingClientRect();
+ const radius=(e.pointerType==="touch"?18:10)+1e-7;
+ if(e.altKey)return {pt:p,hits:[]};
+ if(steps.length>=3&&Math.hypot((p[0]-steps[0].pt[0])*w,(p[1]-steps[0].pt[1])*h)<6)
+  return {pt:steps[0].pt,hits:steps[0].hits};
+ const options=[...contours,frame].map((poly,k)=>({...Snap.nearest(poly,p,w,h),id:k===contours.length?-1:k}));
+ const edge=options.at(-1);
+ const corner=frame.find(([x,y])=>Math.abs(p[0]-x)*w<=radius&&Math.abs(p[1]-y)*h<=radius);
+ if(corner)edge.pt=corner;
+ else if(edge.distance<=radius){
+  // Let one click simultaneously land on the frame and a person's endpoint.
+  let nearest=radius;
+  for(const poly of contours)for(const v of poly){
+   if(v[0]!==edge.pt[0]&&v[1]!==edge.pt[1])continue;
+   if(!v.some((x,k)=>(x===0||x===1)&&x===edge.pt[k]))continue;
+   const d=Math.hypot((v[0]-p[0])*w,(v[1]-p[1])*h);
+   if(d<nearest){nearest=d;edge.pt=v}
+  }
+ }
+ const best=edge.distance<=radius?edge:options.sort((a,b)=>a.distance-b.distance)[0];
+ if(best.distance>radius)return {pt:p,hits:[]};
+ // An endpoint can belong to the photo and to several people at once.
+ const hits=[];
+ for(const {id} of options){
+  const hit=Snap.nearest(boundary(id),best.pt,w,h,0);
+  if(hit.distance<1e-5)hits.push({...hit,id,pt:Number.isInteger(hit.pos)?hit.pt:best.pt});
+ }
+ return {pt:best.pt,hits};
+}
+function arcBetween(a,b){
+ if(!a||!b||same(a.pt,b.pt))return null;
+ const arcs=[];
+ for(const first of a.hits){
+  const last=b.hits.find(t=>t.id===first.id);
+  if(!last)continue;
+  const paths=Snap.split(boundary(first.id),first,last,c.width,c.height).arcs;
+  arcs.push({paths,id:first.id,side:0});
+ }
+ // Prefer the photo for a run along one side. Else prefer the existing outline.
+ const border=arcs.find(o=>o.id===-1);
+ return (border?.paths[0].length===2?border:arcs.find(o=>o.id!==-1))||border||null;
+}
+const pathOf=arc=>arc.paths[arc.side];
+function rebuild(){
+ draft=[];
+ for(const s of steps){
+  if(s.arc)draft.push(...pathOf(s.arc).slice(1));else draft.push(s.pt);
+ }
+ closing=steps.length>=3?arcBetween(steps.at(-1),steps[0]):null;
+ hover=null;paint();
+}
+function addPoint(e){
+ const s=pick(e),last=steps.at(-1);
+ if(last&&same(last.pt,s.pt))return;
+ if(steps.length>=3&&same(steps[0].pt,s.pt))return finishContour();
+ s.arc=arcBetween(last,s);
+ steps.push(s);rebuild();
+ msg(s.arc?'The shared path is pink. Switch arcs or click away from the edge to continue.':
+     s.hits.length?'Snapped. Click the same edge again to trace it.':'Keep drawing or press Enter to close the contour.');
+}
+function undoPoint(){
+ if(!steps.length)return;
+ steps.pop();rebuild();msg('Last click undone.');
+}
+function finishContour(){
+ if(steps.length<3)return msg('Add at least three points.');
+ const next=closing?[...draft,...pathOf(closing).slice(1,-1)]:draft.slice();
+ if(next.length>2000||!Snap.simple(next))return msg('Path too long or self-intersecting. Switch arcs, undo the last click or hold Option to skip snapping.');
+ // Split the old edges only on commit. This keeps both rasterized sides identical.
+ const parents=contours.map((poly,id)=>{
+  const add=steps.flatMap(s=>s.hits.filter(t=>t.id===id&&!Number.isInteger(t.pos)));
+  return poly.map((pt,pos)=>({pt,pos})).concat(add).sort((a,b)=>a.pos-b.pos).map(t=>t.pt);
+ });
+ if(parents.some(p=>p.length>2000))return msg('A contour would exceed 2,000 points.');
+ contours=[...parents,next];markShared();
+ resetDraw();cfg.people.push({gain:.6,offset:0,anchor:null});idx=contours.length-1;
+ invalidate();update();msg('Contour closed. Shared edges stay pink.');
+}
+function markShared(){
+ const seen=new Set(), marked=new Map();
+ for(const poly of contours)poly.forEach((a,i)=>{
+  const b=poly[(i+1)%poly.length];
+  const key=[a,b].map(p=>p.map(x=>Math.round(x*1e9)).join(',')).sort().join('/');
+  if(seen.has(key)||[0,1].some(k=>a[k]===b[k]&&(a[k]===0||a[k]===1)))marked.set(key,[a,b]);
+  seen.add(key);
+ });
+ paintedEdges=[...marked.values()];
+}
+function paint(){
+ syncDraw();
+ if(!im)return;
+ ctx.drawImage(view==='source'||!preview?im:view==='lit'?lit:preview,0,0,c.width,c.height);
+ if(view!=='source'||cfg.pipeline==='global')return;
+ const u=c.width/c.getBoundingClientRect().width;
+ function line(path,color,size,dash=[]){
+  ctx.strokeStyle=color;ctx.lineWidth=size*u;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.setLineDash(dash.map(d=>d*u));ctx.beginPath();
+  path.forEach(([x,y])=>ctx.lineTo(x*c.width,y*c.height));ctx.stroke();ctx.setLineDash([]);
+ }
+ function dot([x,y],color,r){
+  ctx.beginPath();ctx.arc(x*c.width,y*c.height,r*u,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ }
+ function highlight(path,dash=[]){
+  line(path,'#32162a',7,dash);line(path,pink,4,dash);
+ }
+ if(tool==='polygon')line([...frame,frame[0]],'#f7fffc',2,[5,6]);
+ contours.forEach((poly,i)=>{
+  const color=colors[i%5];
+  line([...poly,poly[0]],color,i===idx?3:2);ctx.fillStyle=color+'29';ctx.fill();
+  for(const p of poly)dot(p,color,2.6);
+  const ref=cfg.people[i].anchor;
+  if(ref){ctx.beginPath();ctx.arc(ref[0]*c.width,ref[1]*c.height,ref[2]*Math.min(c.width,c.height),0,Math.PI*2);ctx.setLineDash([6*u,5*u]);ctx.stroke();ctx.setLineDash([])}
+ });
+ paintedEdges.forEach(path=>highlight(path));
+ if(tool!=='polygon')return;
+ if(draft.length){
+  line(draft,'#142d37',5);line(draft,'#fff291',2.5);
+  for(const step of steps)if(step.arc)highlight(pathOf(step.arc));
+  if(closing)highlight(pathOf(closing),[6,6]);
+  else if(steps.length>=3)line([draft.at(-1),draft[0]],'#fff',1.5,[4,5]);
+  for(const s of steps){dot(s.pt,'#162b31',5);dot(s.pt,s.hits.length?pink:'#fff291',3.3)}
+ }
+ if(hover){
+  const arc=arcBetween(steps.at(-1),hover);
+  if(arc)highlight(pathOf(arc),[3,6]);
+  else if(draft.length)line([draft.at(-1),hover.pt],'#fff291',1.7,[5,5]);
+  dot(hover.pt,'#142d37',6);dot(hover.pt,hover.hits.length?pink:'#fff',4);
+ }
+}
+function invalidate(){serial++;token='';preview=lit=null;view='source';clearTimeout(timer);paint()}
+function range(group,obj,key,label,min,max,step){
+ let row=document.createElement('label');row.textContent=label;
+ let out=document.createElement('output'),input=document.createElement('input');
+ Object.assign(input,{type:'range',min,max,step,value:obj[key]});out.textContent=input.value;
+ input.oninput=()=>{obj[key]=+input.value;out.textContent=input.value;schedule()};
+ if(key==='feather')input.oninput=()=>{obj[key]=+input.value;out.textContent=+input.value===0?'0 · exact':input.value;schedule()};row.append(out,input);$(group).append(row)
+}
+function update(){
+ $('layers').replaceChildren(...contours.map((_,i)=>new Option('Person '+(i+1),i)));
+ $('layers').selectedIndex=idx;$('local').replaceChildren();
+ $('remove').disabled=$('anchor').disabled=!contours.length;
+ if(cfg.people[idx]){range('local',cfg.people[idx],'offset','Offset',-.7,.7,.01);range('local',cfg.people[idx],'gain','Amplitude',0,1.5,.01)}
+ paint()
+}
+for(const a of [['low','Clip min · percentile',0,49,.1],['high','Clip max · percentile',51,100,.1],['bands','Filtered depth detail',0,2,.05],['detail','Local detail',0,2,.05],['background','Background height',0,1,.01]])range('global',cfg,...a);
+for(const [id,title,value,min,max] of [['width','Width · mm',160,10,500],['base','Base · mm',2,.5,20],['relief','Relief · mm',6,.1,35],['pitch','XY pitch · mm',.2,.08,1]]){
+ let label=document.createElement('label');label.textContent=title;
+ let input=document.createElement('input');Object.assign(input,{type:'number',id,min,max,step:'any',value,oninput:()=>{estimate();schedule()}});label.append(input);$('dims').append(label)
+}
+const stage=c.parentElement;
+function fit(){
+ if(!im)return;
+ const ratio=im.width/im.height;
+ const width=Math.min(stage.clientWidth,innerHeight*.62*ratio)*Number($('zoom').value);
+ c.style.width=width+'px';c.style.height=width/ratio+'px';paint();
+}
+$('zoom').onchange=fit;
+window.addEventListener('resize',fit);
+function estimate(){
+ if(!im)return;
+ const w=+$('width').value,h=w*im.height/im.width,p=+$('pitch').value;
+ if(!(w>0&&p>0))return;
+ const count=q=>Math.max(3,Math.ceil(w/q)+1)*Math.max(3,Math.ceil(h/q)+1);
+ let step=p,warning='';
+ if(count(p)>1600000){
+   let lo=p,hi=Math.max(w,h);
+   for(let i=0;i<48;i++){let mid=(lo+hi)/2;if(count(mid)>1600000)lo=mid;else hi=mid}
+   step=hi;warning=' · XY pitch automatically adjusted to ≈ '+step.toFixed(3)+' mm to fit the memory limit.';
+ }
+ $('estimate').textContent=w+' × '+h.toFixed(2)+' mm · ≈ '+(2*count(step)/1e6).toFixed(2)+' million triangles'+warning;
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;if(file.size>24e6)return msg('Maximum 24 MB.');
+ const reader=new FileReader();reader.onload=async()=>{
+ const img=new Image();img.src=reader.result;await img.decode();
+ resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
+ const s=Math.min(1,2048/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+ $('zoomBar').hidden=false;$('zoom').value='1';$('aspect').textContent=im.width+' × '+im.height+' px';
+ $('tip').hidden=true;c.hidden=false;invalidate();update();fit();estimate();msg($('guide').textContent);};reader.readAsDataURL(file)
+};
+function changeModel(){
+ const base=$('network').value==='base';
+ $('modelHint').textContent=(base?'Base · noncommercial use · CC BY-NC 4.0':'Small · fast · Apache 2.0')+(+$('resolution').value===1036?' · High memory use':'');
+ invalidate();
+ msg(im?'Selection changed. Click Calculate depth.':'Load a photo.');
+}
+$('network').onchange=$('resolution').onchange=changeModel;$('mode').onchange=()=>{$('mapTools').hidden=$('mode').value!=='map';$('resGroup').hidden=$('mode').value==='map';invalidate()};
+$('draw').onclick=startDraw;
+$('flip').onclick=()=>{const a=steps.at(-1)?.arc;if(a){a.side=1-a.side;rebuild()}};
+$('flipClose').onclick=()=>{if(closing){closing.side=1-closing.side;paint()}};
+$('close').onclick=finishContour;
+$('undo').onclick=undoPoint;
+window.addEventListener('keydown',e=>{
+ if(tool!=='polygon'||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;
+ if(e.key==='Backspace'||e.key==='Delete'||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey)){
+  e.preventDefault();undoPoint();
+ }else if(e.key==='Escape'){e.preventDefault();$('cancel').onclick()}
+ else if(e.key==='Enter'&&e.target?.tagName!=='BUTTON'){e.preventDefault();finishContour()}
+});
+$('cancel').onclick=()=>{resetDraw();paint();msg($('guide').textContent)};
+$('layers').onchange=e=>{idx=+e.target.value;view='source';update()};
+$('remove').onclick=()=>{contours.splice(idx,1);markShared();cfg.people.splice(idx,1);idx=0;invalidate();update()};
+$('anchor').onclick=()=>{view='source';tool='ref';paint();msg('Drag out from the center of the face. Click once to clear the reference.')};
+function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(x=>Math.max(0,Math.min(1,x)))}
+c.onpointerdown=e=>{if(e.button>0)return;if(view!=='source'||cfg.pipeline==='global')return;if(tool==='polygon'){addPoint(e)}else if(tool==='ref'){drag=point(e);c.setPointerCapture(e.pointerId)}};
+c.onpointerleave=()=>{if(hover){hover=null;paint()}};
+c.onpointermove=e=>{
+ if(tool==='polygon'&&e.pointerType!=='touch'){hover=pick(e);paint();return}
+ if(!drag)return;let [x,y]=point(e);let rad=Math.min(1,Math.hypot((x-drag[0])*c.width,(y-drag[1])*c.height)/Math.min(c.width,c.height));cfg.people[idx].anchor=rad>.008?[...drag,rad]:null;paint()};
+c.onpointerup=e=>{if(drag){c.onpointermove(e);drag=null;tool='';schedule()}};
+c.onpointercancel=()=>{drag=null};
+$('keep').onchange=e=>{cfg.keep=e.target.checked;schedule()};
+function schedule(){clearTimeout(timer);if(token)timer=setTimeout(()=>call('preview'),220)}
+function shade(img){let canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+ let g=canvas.getContext('2d');g.drawImage(img,0,0);let frame=g.getImageData(0,0,img.width,img.height),v=frame.data,old=v.slice(),stride=4*img.width;
+ for(let i=stride+4;i<v.length-stride-4;i+=4){let dx=(old[i+4]-old[i-4])*.07,dy=(old[i+stride]-old[i-stride])*.07;
+ let l=35+185*Math.max(0,(.72+.48*dx+.5*dy)/Math.hypot(dx,dy,1));v[i]=l;v[i+1]=l*.95;v[i+2]=l*.86}
+ g.putImageData(frame,0,0);return canvas}
+async function call(action){
+ if(tool==='polygon')return msg('Finish or cancel the drawing.');
+ if(!im||(cfg.pipeline!=='global'&&(!contours.length||draft.length)))return msg('Load an image and close the contours.');
+ if(!token&&action!=='infer')return msg('Calculate depth first.');
+ if(busy){if(action==='preview')schedule();else msg('Wait for the current operation to finish.');return}
+ clearTimeout(timer);busy=true;const id=++serial;
+ try{
+ msg(action==='infer'?'Calculating depth for the scene and selections…':'Processing…');
+ let body={action,token,network:$('network').value,resolution:+$('resolution').value,mode:$('mode').value,settings:cfg};
+ if(action==='infer'){
+ Object.assign(body,{image:data,contours:cfg.pipeline==='global'?[]:contours});
+ const rgb=$('rgb').files[0];
+ if(rgb&&body.mode==='map'){
+ if(rgb.size>24e6)throw Error('Maximum 24 MB RGB.');
+ body.top=+$('top').value;
+ body.rgb=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(rgb)})
+ }
+ }
+ for(let k of ['width','base','relief','pitch'])body[k]=+$(k).value;
+ let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Relief':'1'},body:JSON.stringify(body)});
+ if(!r.ok)throw Error((await r.json().catch(()=>({}))).detail||'Processing failed. Check the terminal.');
+ if(id!==serial)return;
+ if(['png','stl'].includes(action)){const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='relief.'+action;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);msg('Export ready.');return}
+ let j=await r.json(),img=new Image();img.src='data:image/png;base64,'+j.png;await img.decode();if(id!==serial)return;
+ const shaded=new Image();shaded.src='data:image/png;base64,'+j.lit;await shaded.decode();if(id!==serial)return;
+ token=j.token;preview=img;lit=shaded;view=view==='lit'?'lit':'result';paint();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
+ }catch(e){msg(e.message)}finally{busy=false}
+}
+$('run').onclick=()=>call('infer');for(let k of ['png','stl'])$(k).onclick=()=>call(k);
+for(let k of ['source','lit','result'])$(k).onclick=()=>{if(k!=='source'&&tool==='polygon')return msg('Close or cancel the contour.');if(k!=='source'&&!preview)return msg('Calculate depth.');view=k;paint()};
+update()
+
+
+range('all',cfg,'amount','RGB texture · mm',0,.6,.01)
+range('level',cfg,'level','Shared level',0,1,.01)
+range('fade',cfg,'feather','Transition radius · px',0,100,1)
+range('scene',cfg,'cut','Background threshold',0,1,.01)
+range('contrast',cfg,'contrast','Local contrast',0,2,.01)
+$('top').oninput=$('rgb').onchange=invalidate
+$('foreground').onchange=e=>{
+ cfg.foreground=e.target.checked;
+ $('scene').hidden=!cfg.foreground;
+ schedule();
+};
+function modeChange(){
+ if(tool==='polygon'&&draft.length){$('pipeline').value=cfg.pipeline;return msg('Close or cancel the contour before switching modes.')}
+ const p=cfg.pipeline=$('pipeline').value,fast=p==='global';
+ for(const key of ['persons','drawing','level'])$(key).hidden=fast;
+ $('drawing').style.display=fast?'none':'flex';
+ $('fade').hidden=fast;$('filterRow').hidden=!fast;$('scene').hidden=p==='classic'||(fast&&!cfg.foreground);
+ $('classic').hidden=p!=='classic';$('contrast').hidden=fast||p==='classic';
+ $('guide').textContent={
+ global:'Uses the whole photo. Enable background filtering under Scene and texture if needed.',
+ individual:'Draw one outline per person. Click twice on the same edge to follow it.',
+ classic:'Draw outlines and adjust depth clipping and background height.'
+ }[p];
+ resetDraw();invalidate();update();msg($('guide').textContent);
+}
+$('pipeline').onchange=modeChange;modeChange()
