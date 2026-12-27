@@ -40,7 +40,7 @@ def mesh(z,width,base,relief,pitch,ratio=None):
     return vertices,faces
 
 def binary(v,f):
-    out=bytearray(b'Atelier Relief | mm'.ljust(80,b' ')+struct.pack('<I',len(f)))
+    out=bytearray(b'PhotoSculpt | mm'.ljust(80,b' ')+struct.pack('<I',len(f)))
     volume=0.
     for i in range(0,len(f),50000):
         tri=v[f[i:i+50000]]

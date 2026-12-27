@@ -1,16 +1,16 @@
 """Exercise the storage workflow on fixtures only. No user folders are opened."""
 import os,subprocess,tempfile,shutil
 from pathlib import Path
-src=Path(__file__).resolve().parents[1]/"AtelierRelief-Mac/4 Storage.command"
+src=Path(__file__).resolve().parents[1]/"PhotoSculpt-Mac/4 Storage.command"
 with tempfile.TemporaryDirectory() as test:
     home=Path(test).resolve()
-    app=home/"Library/Application Support/AtelierRelief"
+    app=home/"Library/Application Support/PhotoSculpt"
     old=home/"Old Copy"
     env=old/".venv"
     trash=home/".Trash"
     script=home/"storage.sh"
     script.write_text(src.read_text().replace('export PATH=', 'curl(){ return 7; }\nstat(){ echo 1; }\nexport PATH='))
-    for sub in ('cache','models','runtime-v11','python','deploy-v13'):
+    for sub in ('cache','models','runtime-v11','python','deploy-photosculpt'):
         p=app/sub
         p.mkdir(parents=True)
         (p/'sample').write_text('keep')
@@ -41,6 +41,6 @@ with tempfile.TemporaryDirectory() as test:
         (app/'cache').symlink_to(app/'models')
         run('1\nCLEAR\n',ok=False)
         print('App cache clean and symlink refusal passed')
-    for sub in ('models','runtime-v11','python','deploy-v13'):
+    for sub in ('models','runtime-v11','python','deploy-photosculpt'):
         assert (app/sub/'sample').read_text()=='keep'
     print('Storage report, cancellation, legacy move and protected paths passed')

@@ -5,10 +5,10 @@ Run from the root with a dedicated Python 3.12 environment and Node. Installing 
 ```bash
 python3.12 -m venv .venv-tests
 source .venv-tests/bin/activate
-python -m pip install -r AtelierRelief-V13/tests/requirements.txt
-(cd AtelierRelief-Mac/app && python -m unittest && node test_snap.cjs)
-(cd AtelierRelief-V13 && PYTHONPATH=backend python -m unittest discover -s tests)
-(cd AtelierRelief-V13 && node tests/test_snap.cjs && node tests/test_web.cjs)
+python -m pip install -r PhotoSculpt-Cloud/tests/requirements.txt
+(cd PhotoSculpt-Mac/app && python -m unittest && node test_snap.cjs)
+(cd PhotoSculpt-Cloud && PYTHONPATH=backend python -m unittest discover -s tests)
+(cd PhotoSculpt-Cloud && node tests/test_snap.cjs && node tests/test_web.cjs)
 python checks/parity.py
 python checks/storage_test.py
 ```

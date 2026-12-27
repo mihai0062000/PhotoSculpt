@@ -6,8 +6,8 @@ SRC="$PWD"
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 unset PYTHONHOME PYTHONPATH VIRTUAL_ENV
 export PYTHONNOUSERSITE=1 VERCEL_TELEMETRY_DISABLED=1
-ROOT="$HOME/Library/Application Support/AtelierRelief"
-DEP="$ROOT/deploy-v13"
+ROOT="$HOME/Library/Application Support/PhotoSculpt"
+DEP="$ROOT/deploy-photosculpt"
 UV="$ROOT/uv-0.8.22"
 TOOLS="$DEP/tools"
 SITE="$DEP/site"
@@ -20,7 +20,7 @@ trap finish EXIT
 if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
  echo "Use native Terminal on an Apple Silicon Mac."; exit 1
 fi
-echo "Atelier Relief V15 · public deployment without sign-in"
+echo "PhotoSculpt · public deployment without sign-in"
 echo "Check your Modal budget. Public requests can incur charges."
 mkdir -p "$DEP" "$SITE"
 if [ ! -x "$UV" ]; then
@@ -46,17 +46,17 @@ fi
 if ! modal app list >/dev/null 2>&1; then modal token new --activate; fi
 if ! "$VC" whoami >/dev/null 2>&1; then "$VC" login; fi
 if [ ! -s "$DEP/project" ]; then
-  python -c 'import secrets;print("atelier-relief-"+secrets.token_hex(6))' > "$DEP/project"
+  python -c 'import secrets;print("photosculpt-"+secrets.token_hex(6))' > "$DEP/project"
 fi
 PROJECT=$(cat "$DEP/project")
-[[ "$PROJECT" =~ ^atelier-relief-[0-9a-f]{12}$ ]] || exit 1
+[[ "$PROJECT" =~ ^photosculpt-[0-9a-f]{12}$ ]] || exit 1
 export RELIEF_ORIGIN="https://$PROJECT.vercel.app"
 export RELIEF_DAILY_LIMIT=$(cat "$SRC/daily-limit.txt")
 [[ "$RELIEF_DAILY_LIMIT" =~ ^[0-9]{1,3}$ ]] || { echo "The limit must be an integer from 0 to 999."; exit 1; }
 echo "2/4 · Deploying the Modal backend for $RELIEF_ORIGIN."
 cd "$SRC/backend"
 modal deploy modal_app.py
-API=$(python -c 'import modal; print(modal.Function.from_name("atelier-relief-v13","web").get_web_url())')
+API=$(python -c 'import modal; print(modal.Function.from_name("photosculpt","web").get_web_url())')
 [[ "$API" =~ ^https://[a-zA-Z0-9.-]+\.modal\.run$ ]] || { echo "Invalid Modal address."; exit 1; }
 echo "3/4 · Checking the backend and deploying the frontend."
 python "$SRC/tests/live.py" "$API" "$RELIEF_ORIGIN"
@@ -70,6 +70,6 @@ if ! curl --max-time 25 -fsS "$RELIEF_ORIGIN/config.js" | cmp -s - config.js; th
 fi
 curl --retry 4 --retry-all-errors --max-time 25 -fsS "$RELIEF_ORIGIN/config.js" | cmp -s - config.js
 printf "%s\n" "$API" > "$DEP/api"
-echo "Atelier Relief V15 · $RELIEF_ORIGIN"
+echo "PhotoSculpt · $RELIEF_ORIGIN"
 echo "API · $API"
 open "$RELIEF_ORIGIN"

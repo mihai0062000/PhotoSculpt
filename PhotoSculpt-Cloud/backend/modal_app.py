@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 import modal
 
-app=modal.App("atelier-relief-v13")
-sessions=modal.Dict.from_name("atelier-relief-v13-sessions",create_if_missing=True)
+app=modal.App("photosculpt")
+sessions=modal.Dict.from_name("photosculpt-sessions",create_if_missing=True)
 root=Path(__file__).parent
 base=modal.Image.debian_slim(python_version="3.12").env({
     "PYTHONUNBUFFERED":"1","OPENBLAS_NUM_THREADS":"1","OMP_NUM_THREADS":"2",

@@ -1,6 +1,6 @@
 # 04 • Numerical pipeline and geometry
 
-Common code lives in AtelierRelief-Mac/app and AtelierRelief-V13/backend. Function names apply to both unless specified.
+Common code lives in PhotoSculpt-Mac/app and PhotoSculpt-Cloud/backend. Function names apply to both unless specified.
 
 ## Representations
 

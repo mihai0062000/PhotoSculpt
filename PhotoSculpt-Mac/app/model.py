@@ -17,7 +17,12 @@ def load(name):
     os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
     os.environ["HF_HUB_OFFLINE"]="1"
     from transformers import AutoModelForDepthEstimation
-    root=Path(os.environ.get("RELIEF_MODELS",Path.home()/"Library/Application Support/AtelierRelief/models"))
+    support=Path.home()/"Library/Application Support"
+    local=support/"PhotoSculpt"
+    legacy=support/"AtelierRelief"
+    if not (local/".v11-ready").exists() and (legacy/".v11-ready").is_file():
+        local=legacy
+    root=Path(os.environ.get("RELIEF_MODELS",local/"models"))
     path=root/name
     if not (path/"model.safetensors").is_file():
         raise ValueError("Model missing. Run 1 Install.command again.")

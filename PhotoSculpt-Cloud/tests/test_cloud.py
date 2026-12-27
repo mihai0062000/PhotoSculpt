@@ -47,7 +47,7 @@ class Cloud(unittest.TestCase):
         self.assertIn("Base",self.request("preview",a).json()["info"])
         self.assertIn("PNG",self.request("preview",b).json()["info"])
         self.assertEqual(self.request("png",a).content[:4],b"\x89PNG")
-        self.assertTrue(self.request("stl",a).content.startswith(b"Atelier"))
+        self.assertTrue(self.request("stl",a).content.startswith(b"PhotoSculpt"))
         self.assertEqual(self.gpu,[("base",1)])
         self.assertEqual(self.client.post("/api",json=self.base).status_code,429)
         self.assertEqual(self.request("preview",a[:-2]+"XX" if not a.endswith("XX") else a[:-2]+"YY").status_code,410)

@@ -1,6 +1,6 @@
 # 05 • Code map and API
 
-| Responsibility | Local under AtelierRelief-Mac | Cloud under AtelierRelief-V13 |
+| Responsibility | Local under PhotoSculpt-Mac | Cloud under PhotoSculpt-Cloud |
 |---|---|---|
 | Page and controls | app/web/index.html | frontend/index.html |
 | State and drawing | app/web/app.js | frontend/app.js |
@@ -16,7 +16,7 @@ Both trees use identical Python module names. Isolate processes to prevent sys.m
 
 ## Local
 
-The frontend launcher starts the backend when necessary. One Uvicorn process serves the UI and API at http://127.0.0.1:8797. GET /health returns atelier-relief-mac-v15. Keep runtime-v11 and .v11-ready for installation compatibility. A lock serializes numerical work. infer immediately returns a preview and token. A new calculation in any tab replaces the last session. prepared caches intermediate Individual components. Contrast changes invalidate them. One active model stays loaded until switching. MPS is attempted on Apple Silicon with fallback for supported errors. Set RELIEF_CPU=1 when starting the backend from Terminal for diagnosis.
+The frontend launcher starts the backend when necessary. One Uvicorn process serves the UI and API at http://127.0.0.1:8797. GET /health returns photosculpt-mac-v15. Keep runtime-v11 and .v11-ready for installation compatibility. A lock serializes numerical work. infer immediately returns a preview and token. A new calculation in any tab replaces the last session. prepared caches intermediate Individual components. Contrast changes invalidate them. One active model stays loaded until switching. MPS is attempted on Apple Silicon with fallback for supported errors. Set RELIEF_CPU=1 when starting the backend from Terminal for diagnosis.
 
 ## Cloud
 

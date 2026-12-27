@@ -22,10 +22,10 @@ def example():
 def check(side):
     from PIL import Image
     if side=="mac":
-        sys.path.insert(0,str(ROOT/"AtelierRelief-Mac/app"))
+        sys.path.insert(0,str(ROOT/"PhotoSculpt-Mac/app"))
         from main import Job,run
     else:
-        sys.path.insert(0,str(ROOT/"AtelierRelief-V13/backend"))
+        sys.path.insert(0,str(ROOT/"PhotoSculpt-Cloud/backend"))
         from pipeline import Job,calculate,render
     def forbidden(*args):
         raise AssertionError("map requested inference")

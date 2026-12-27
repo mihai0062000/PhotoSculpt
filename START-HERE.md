@@ -1,16 +1,16 @@
-# Atelier Relief • Start here
+# PhotoSculpt • Start here
 
 The Mac and cloud editions share an English editor and the same relief calculations. This bundle contains source code, launchers, guides, historical measurements and tests. It contains no personal photos, model weights, login credentials or private deployment settings.
 
-**Already running the Mac edition from V11–V15?** Save your exports, stop the old server with Control+C, open the new AtelierRelief-Mac folder and double-click 3 Run Frontend.command. Reload the page if needed. The header should say Atelier Relief · Mac. Skip installation if your existing setup works.
+**Already running the Mac edition from V11–V15?** Save your exports, stop the old server with Control+C, open the new PhotoSculpt-Mac folder and double-click 3 Run Frontend.command. Reload the page if needed. The header should say PhotoSculpt · Mac. Skip installation if your existing setup works.
 
 **Low on disk space?** Open 4 Storage.command in the same folder. It displays sizes before offering any changes. Read the [storage guide](docs/08-storage.md) before removing files. Keep runtime-v11, python and models.
 
-**First installation?** Follow the [Mac instructions](AtelierRelief-Mac/README.txt). To publish, read the [cloud guide](AtelierRelief-V13/README.md) first. Deployment is optional and can incur charges.
+**First installation?** Follow the [Mac instructions](PhotoSculpt-Mac/README.txt). To publish, read the [cloud guide](PhotoSculpt-Cloud/README.md) first. Deployment is optional and can incur charges.
 
 ## Handoff prompt
 
-> Continue Atelier Relief in English. Read START-HERE.md, docs/00-handoff.md and docs/02-decisions.md, then inspect the relevant code. Keep the offline Mac edition working. We want recognizable monochrome reliefs from original color photos, including groups. Discuss changes to the underlying image method with me before implementing them. Keep one outline per person, direct transitions at shared edges, Global without background filtering by default, optional RGB detail and model selection in the browser. Run checks/parity.py for common processing changes. Separate actual measurements, visual preferences, simulations and untested assumptions in your report. Do not deploy, send personal photos off-device or delete files unless I ask. My next task is …
+> Continue PhotoSculpt in English. Read START-HERE.md, docs/00-handoff.md and docs/02-decisions.md, then inspect the relevant code. Keep the offline Mac edition working. We want recognizable monochrome reliefs from original color photos, including groups. Discuss changes to the underlying image method with me before implementing them. Keep one outline per person, direct transitions at shared edges, Global without background filtering by default, optional RGB detail and model selection in the browser. Run checks/parity.py for common processing changes. Separate actual measurements, visual preferences, simulations and untested assumptions in your report. Do not deploy, send personal photos off-device or delete files unless I ask. My next task is …
 
 ## Contents
 

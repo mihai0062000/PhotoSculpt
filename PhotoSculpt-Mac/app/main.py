@@ -108,7 +108,7 @@ def run(j):
         return dict(info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape)
 @app.get('/health')
 def health():
-    return Response('atelier-relief-mac-v15',media_type='text/plain')
+    return Response('photosculpt-mac-v15',media_type='text/plain')
 
 @app.post('/api')
 async def api(request:Request):

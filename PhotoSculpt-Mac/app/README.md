@@ -1,4 +1,4 @@
-# Atelier Relief • Mac 15
+# PhotoSculpt • Mac
 
 Read [the launcher guide](../README.txt) for installation and [the editor guide](../../docs/01-editor.md) for all settings. For disk space see [Mac storage](../../docs/08-storage.md).
 

@@ -1,10 +1,10 @@
-# Atelier Relief • portable project context
+# PhotoSculpt • portable project context
 
 This standalone document contains the design, experiments and operating notes. Request the source bundle before claiming to have verified or edited code. The bundle excludes personal images and access credentials.
 
 ## Handoff prompt
 
-> Continue Atelier Relief in English. Read START-HERE.md, docs/00-handoff.md and docs/02-decisions.md, then inspect the relevant code. Keep the offline Mac edition working. We want recognizable monochrome reliefs from original color photos, including groups. Discuss changes to the underlying image method with me before implementing them. Keep one outline per person, direct transitions at shared edges, Global without background filtering by default, optional RGB detail and model selection in the browser. Run checks/parity.py for common processing changes. Separate actual measurements, visual preferences, simulations and untested assumptions in your report. Do not deploy, send personal photos off-device or delete files unless I ask. My next task is …
+> Continue PhotoSculpt in English. Read START-HERE.md, docs/00-handoff.md and docs/02-decisions.md, then inspect the relevant code. Keep the offline Mac edition working. We want recognizable monochrome reliefs from original color photos, including groups. Discuss changes to the underlying image method with me before implementing them. Keep one outline per person, direct transitions at shared edges, Global without background filtering by default, optional RGB detail and model selection in the browser. Run checks/parity.py for common processing changes. Separate actual measurements, visual preferences, simulations and untested assumptions in your report. Do not deploy, send personal photos off-device or delete files unless I ask. My next task is …
 
 ---
 
@@ -215,7 +215,7 @@ V12 Base 518 CPU tests used 480 × 640, 640 × 360, 640 × 80 and 40 × 640 crop
 
 # 04 • Numerical pipeline and geometry
 
-Common code lives in AtelierRelief-Mac/app and AtelierRelief-V13/backend. Function names apply to both unless specified.
+Common code lives in PhotoSculpt-Mac/app and PhotoSculpt-Cloud/backend. Function names apply to both unless specified.
 
 ## Representations
 
@@ -289,7 +289,7 @@ solid.binary writes little-endian float32 normals and vertices and checks degene
 
 # 05 • Code map and API
 
-| Responsibility | Local under AtelierRelief-Mac | Cloud under AtelierRelief-V13 |
+| Responsibility | Local under PhotoSculpt-Mac | Cloud under PhotoSculpt-Cloud |
 |---|---|---|
 | Page and controls | app/web/index.html | frontend/index.html |
 | State and drawing | app/web/app.js | frontend/app.js |
@@ -305,7 +305,7 @@ Both trees use identical Python module names. Isolate processes to prevent sys.m
 
 ## Local
 
-The frontend launcher starts the backend when necessary. One Uvicorn process serves the UI and API at http://127.0.0.1:8797. GET /health returns atelier-relief-mac-v15. Keep runtime-v11 and .v11-ready for installation compatibility. A lock serializes numerical work. infer immediately returns a preview and token. A new calculation in any tab replaces the last session. prepared caches intermediate Individual components. Contrast changes invalidate them. One active model stays loaded until switching. MPS is attempted on Apple Silicon with fallback for supported errors. Set RELIEF_CPU=1 when starting the backend from Terminal for diagnosis.
+The frontend launcher starts the backend when necessary. One Uvicorn process serves the UI and API at http://127.0.0.1:8797. GET /health returns photosculpt-mac-v15. Keep runtime-v11 and .v11-ready for installation compatibility. A lock serializes numerical work. infer immediately returns a preview and token. A new calculation in any tab replaces the last session. prepared caches intermediate Individual components. Contrast changes invalidate them. One active model stays loaded until switching. MPS is attempted on Apple Silicon with fallback for supported errors. Set RELIEF_CPU=1 when starting the backend from Terminal for diagnosis.
 
 ## Cloud
 
@@ -368,10 +368,10 @@ Run from the root with a dedicated Python 3.12 environment and Node. Installing 
 ```bash
 python3.12 -m venv .venv-tests
 source .venv-tests/bin/activate
-python -m pip install -r AtelierRelief-V13/tests/requirements.txt
-(cd AtelierRelief-Mac/app && python -m unittest && node test_snap.cjs)
-(cd AtelierRelief-V13 && PYTHONPATH=backend python -m unittest discover -s tests)
-(cd AtelierRelief-V13 && node tests/test_snap.cjs && node tests/test_web.cjs)
+python -m pip install -r PhotoSculpt-Cloud/tests/requirements.txt
+(cd PhotoSculpt-Mac/app && python -m unittest && node test_snap.cjs)
+(cd PhotoSculpt-Cloud && PYTHONPATH=backend python -m unittest discover -s tests)
+(cd PhotoSculpt-Cloud && node tests/test_snap.cjs && node tests/test_web.cjs)
 python checks/parity.py
 python checks/storage_test.py
 ```
@@ -469,7 +469,7 @@ Update the handoff, run the relevant checks and regenerate CONTEXT-AI.md using p
 The ZIP is mostly code. The installed software lives outside the extracted folder. In Finder press Command+Shift+G, paste the following path and press Return.
 
 ```text
-~/Library/Application Support/AtelierRelief
+~/Library/Application Support/PhotoSculpt
 ```
 
 | Item | Purpose | What to do |
@@ -480,7 +480,7 @@ The ZIP is mostly code. The installed software lives outside the extracted folde
 | models/base | Base weights, 389,916,980 bytes plus configuration | Keep for offline inference. |
 | cache | Application-specific uv package cache, potentially shared by the local installer and deployment setup | Can be cleared with option 1 while installation and deployment are idle. |
 | uv-0.8.22 and .v11-ready | Installer utility and installation marker | Keep. The marker is tiny. |
-| deploy-v13 | Separate deployment environment, Node, Vercel CLI, generated static site, project name and backend address | Present if deployment was attempted. Keep if maintaining a deployment. Deleting it can lose the project mapping and will not stop cloud billing. |
+| deploy-photosculpt | Separate deployment environment, Node, Vercel CLI, generated static site, project name and backend address | Present if deployment was attempted. Keep if maintaining a deployment. Deleting it can lose the project mapping and will not stop cloud billing. |
 
 Files shown by du are estimates. macOS can share physical blocks between files, so the change in free space can be smaller than a folder size. Check the Mac itself before and after cleanup. The archive cannot report your actual disk use.
 
@@ -489,7 +489,7 @@ Files shown by du are estimates. macOS can share physical blocks between files, 
 1. Save exported files and stop any old backend using Control+C. Wait until installation and deployment have finished. Open 4 Storage.command. Its initial report is read-only. You can press Return to leave.
 2. To clear the dedicated package cache, choose 1, check the displayed path and type CLEAR. It runs the installation's own uv cache clean with an explicit directory. Do not point it at another folder. The script refuses symlinks at the app root, uv executable and cache. It never uses the force option. A small directory or lock file may remain.
 3. If you ever ran an older edition using start.sh, choose 2. In the folder picker select the old folder containing start.sh itself. The scanner checks known scripts, source files, pyvenv.cfg and the installation marker. It prints the .venv size. Only type MOVE if this is a retired copy and nothing personal is stored inside that environment. Cancel with Return. Repeat only for other retired copies. If you used only numbered .command launchers, skip this step.
-4. Check that the current version still starts and renders. In Finder, inspect Trash and remove just the matching AtelierRelief-legacy-venv item to reclaim space. Moving to Trash alone does not free the space. Before permanent removal you can restore the item manually to the original project and rename it .venv. Press Command+Shift+period in Finder to see hidden items. Starting an older copy again can recreate its libraries.
+4. Check that the current version still starts and renders. In Finder, inspect Trash and remove just the matching PhotoSculpt-legacy-venv item to reclaim space. Moving to Trash alone does not free the space. Before permanent removal you can restore the item manually to the original project and rename it .venv. Press Command+Shift+period in Finder to see hidden items. Starting an older copy again can recreate its libraries.
 5. Review your own downloaded ZIPs, old source copies and large exported STLs separately. Preserve personal photos, project edits and results. The storage script never scans all of Downloads or removes exports.
 
 If macOS denies Trash access or the folder is on a different drive, inspect the chosen retired project in Finder. Move only its verified .venv to Trash manually if appropriate. Leave unidentified folders alone. The utility deliberately avoids system Python, other applications, shared pip caches, shared Hugging Face model caches, npm caches and credentials.
@@ -501,7 +501,9 @@ Closing the app releases working memory. Libraries and models stay installed bet
 If your current launchers work, simply start the newer frontend. The application does not need a new Python environment for English labels or frontend changes. For an independent check, this read-only Terminal command lists the visible components.
 
 ```bash
-du -sh "$HOME/Library/Application Support/AtelierRelief/"*
+du -sh "$HOME/Library/Application Support/PhotoSculpt/"*
 ```
 
 For the cache command's behavior see [uv caching documentation](https://docs.astral.sh/uv/concepts/cache/).
+
+Existing Mac installations keep using ~/Library/Application Support/AtelierRelief when its .v11-ready marker exists and the new runtime is not installed. Use that path for the disk checks above. Leave this folder in place.

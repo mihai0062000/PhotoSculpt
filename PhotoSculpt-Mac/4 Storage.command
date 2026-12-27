@@ -3,7 +3,10 @@
 set -eu
 umask 077
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin"
-ROOT="$HOME/Library/Application Support/AtelierRelief"
+ROOT="$HOME/Library/Application Support/PhotoSculpt"
+# Keep existing Python environments in place because they use absolute paths.
+legacy="$HOME/Library/Application Support/AtelierRelief"
+if [ ! -e "$ROOT/.v11-ready" ] && [ -f "$legacy/.v11-ready" ]; then ROOT="$legacy"; fi
 CACHE="$ROOT/cache"
 UV="$ROOT/uv-0.8.22"
 finish_storage(){
@@ -22,19 +25,20 @@ storage_idle(){
     storage_stop 'Stop the local server with Control+C, then try again.'
   fi
 }
-echo 'Atelier Relief · storage report'
+echo 'PhotoSculpt · storage report'
 echo 'These estimates can include shared files. Reclaimed space may be smaller.'
 echo 'Keep the following files for your working installation'
 for name in runtime-v11 python models/small models/base uv-0.8.22 deploy-v13; do
   storage_show "$ROOT/$name"
 done
+storage_show "$HOME/Library/Application Support/PhotoSculpt/deploy-photosculpt"
 echo 'App-specific uv package cache'
 storage_show "$CACHE"
 if [ ! -e "$ROOT" ]; then echo 'No shared installation found.'; fi
 echo 'Older start.sh editions can have their own hidden .venv folder.'
 echo 'Do not run cleanup during an installation or deployment.'
 echo 'Return  Exit without changes'
-echo '1       Clear the Atelier Relief uv cache'
+echo '1       Clear the PhotoSculpt uv cache'
 echo '2       Inspect an old start.sh project folder'
 read -r -p 'Choose an option. ' choice || exit 0
 case "$choice" in
@@ -54,7 +58,7 @@ case "$choice" in
   2)
     if [ "$#" -eq 1 ]; then old="$1"
     else
-      old=$(osascript -e 'POSIX path of (choose folder with prompt "Select an old Atelier Relief folder containing start.sh")') || exit 0
+      old=$(osascript -e 'POSIX path of (choose folder with prompt "Select an old PhotoSculpt folder containing start.sh")') || exit 0
     fi
     [ -n "$old" ] && [ -d "$old" ] && [ ! -L "${old%/}" ] || storage_stop 'Invalid project folder.'
     old=$(cd "$old" && pwd -P)
@@ -74,7 +78,7 @@ case "$choice" in
     [ "$answer" = MOVE ] || exit 0
     storage_idle
     [ -d "$HOME/.Trash" ] && [ ! -L "$HOME/.Trash" ] || storage_stop 'Trash is not available.'
-    target="$HOME/.Trash/AtelierRelief-legacy-venv-$(date +%Y%m%d-%H%M%S)-$$"
+    target="$HOME/.Trash/PhotoSculpt-legacy-venv-$(date +%Y%m%d-%H%M%S)-$$"
     [ ! -e "$target" ] && [ ! -L "$target" ] || storage_stop 'Destination exists.'
     [ "$(stat -f %d "$v")" = "$(stat -f %d "$HOME/.Trash")" ] || storage_stop 'Source and Trash must be on the same drive.'
     mv "$v" "$target"
