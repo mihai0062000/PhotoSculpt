@@ -11,3 +11,7 @@ The updater needs a GitHub remote named origin. If you cloned a local Git bundle
 ## Editor help
 
 Hover over a control or tap its question mark. Press Escape to close the explanation. Both editions use help.js in their respective frontend directories. Keep the two copies aligned when adding controls.
+
+## Production
+
+Use one pull request per change. See [production setup and rollback](docs/deployment.md) before merging the first release workflow.
