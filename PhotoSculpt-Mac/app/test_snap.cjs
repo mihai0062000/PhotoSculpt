@@ -3,8 +3,8 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const item=()=>({parentElement:{clientWidth:1000},style:{},children:[],append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},getBoundingClientRect:()=>({width:1000,height:800,left:0,top:0}),getContext:()=>new Proxy({},{get:()=>()=>{}})});
 const elements=Object.fromEntries([...fs.readFileSync('web/index.html','utf8').matchAll(/id="(.*?)"/g)].map(m=>[m[1],item()]));
 elements.pipeline.value='global';
-let handler;const sandbox=vm.createContext({key:e=>handler(e),window:{addEventListener(t,fn){if(t==="keydown")handler=fn}},innerHeight:900,document:{getElementById:id=>elements[id],createElement:item},Option:function(){},console,assert,clearTimeout,setTimeout});
-for(const f of ['snap','app'])vm.runInContext(fs.readFileSync('web/'+f+'.js','utf8'),sandbox);
+let handler;const sandbox=vm.createContext({key:e=>handler(e),window:{addEventListener(t,fn){if(t==="keydown")handler=fn}},innerHeight:900,document:{getElementById:id=>elements[id],createElement:item},Option:function(){},console,assert,cancelAnimationFrame:clearTimeout,clearTimeout,setTimeout});
+for(const f of ['snap','relief-view','app'])vm.runInContext(fs.readFileSync('web/'+f+'.js','utf8'),sandbox);
 const shapes=vm.runInContext(`
 im={width:1000,height:800};c.width=1000;c.height=800;
 assert.equal(cfg.foreground,false);assert($('scene').hidden);
@@ -74,4 +74,25 @@ vm.runInContext(`
  assert.equal(cfg.people[1].gain,1);
  assert.equal(cfg.people[1].offset,.2);
 }
+`,sandbox);
+
+// Camera controls operate on the preview only. Crop and depth editing take priority.
+vm.runInContext(`
+preview=lit={};view='lit';tool='';cropBox=[2,2,12,16];
+$('zoom').value='2';
+assert(canRotate());
+let queued;
+globalThis.requestAnimationFrame=fn=>{queued=fn;return 1};
+const pointer={pointerId:1,clientX:0,clientY:0,currentTarget:c,button:0};
+c.setPointerCapture=()=>{};
+c.onpointerdown(pointer);
+c.onpointermove({...pointer,clientX:20,clientY:10});
+assert(ReliefView.active());
+$('resetView').onclick();
+assert(!ReliefView.active());
+assert.equal($('zoom').value,'1');
+assert.deepEqual(cropBox,[2,2,12,16]);
+cropDraft=cropBox.slice();assert(!canRotate());
+cropDraft=null;view='source';assert(!canRotate());
+view='result';assert(!canRotate());
 `,sandbox);

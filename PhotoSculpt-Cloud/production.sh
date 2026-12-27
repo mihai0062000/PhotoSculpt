@@ -19,7 +19,7 @@ current_main() {
 current_main
 site=$(mktemp -d "$RUNNER_TEMP/site.XXXXXX")
 trap 'rm -rf "$site"' EXIT
-cp frontend/{index.html,snap.js,app.js,help.js,cloud.js,vercel.json} "$site/"
+cp frontend/{index.html,snap.js,relief-view.js,app.js,help.js,cloud.js,vercel.json} "$site/"
 api=$(
   unset GH_TOKEN VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID
   cd backend

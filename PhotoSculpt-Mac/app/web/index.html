@@ -17,6 +17,9 @@
 .trimFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px}
 .trimFields input{min-width:0;font-size:16px}
 #cropSize{font-variant-numeric:tabular-nums}
+#orbitBar{margin:8px 0;color:#315d52}
+#resetView{background:#e6f3ed;color:#175548;border-color:#accec0}
+#canvas:focus-visible{outline:2px solid #78ffcd;outline-offset:-3px}
 </style>
 <header><h1>PhotoSculpt · Mac</h1><nav><select id="mode" aria-label="Input type"><option value="photo">RGB photo</option><option value="map">PNG depth map</option></select><label class="file">Load image<input hidden type="file" id="file" accept="image/png,image/jpeg"></label></nav></header>
 <main><section><div class="focus"><div id="resGroup"><div class="line"><label>Model <select id="network"><option value="small">Small</option><option value="base">Base</option></select></label><label>Target resolution · short side <select id="resolution"><option value="518">518 px</option><option value="770">770 px</option><option value="1036">1036 px</option></select></label></div><small id="modelHint">Small · fast · Apache 2.0</small></div><label>Processing <select id="pipeline"><option value="global">Global · fast</option><option value="individual">Individual · adjustable blend</option><option value="classic">Classic · clipping and background</option></select></label>
@@ -31,6 +34,7 @@
 <div class="line" id="zoomBar" hidden><label>Zoom <select id="zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><small id="aspect"></small></div>
 <div class="stage"><div id="tip">Load a photo or a depth map.<br>Global mode works without contours.</div><canvas id="canvas" hidden></canvas></div>
 <nav id="viewTools"><button id="source">Source</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="crop" hidden>Crop</button><button id="resetCrop" hidden>Reset crop</button><button id="run">Calculate depth</button></nav>
+<div id="orbitBar" class="line" hidden><button id="resetView">Reset view</button><small>Drag to rotate · Arrow keys for small steps</small></div>
 <div id="cropPanel" hidden>
 <strong>Trim edges · px</strong> <small id="cropSize"></small>
 <div class="trimFields">
@@ -45,4 +49,4 @@
 <label>RGB top crop · px<input id="top" type="number" value="0" min="0"></label></div>
 <div id="all"></div><div id="level"></div><div id="fade"></div><label id="filterRow"><input type="checkbox" id="foreground"> Filter background by depth</label><div id="scene"></div><div id="contrast"></div><div id="classic" hidden><div id="global"></div><label><input id="keep" type="checkbox" checked> Keep background</label></div>
 <hr><h2>Print dimensions</h2><div class="dims" id="dims"></div><p id="estimate"></p><nav><button id="png">16-bit PNG</button><button id="stl" class="primary">Export STL</button></nav></aside></main>
-<script src="snap.js?v=15"></script><script src="app.js?v=crop1"></script><script src="help.js?v=crop1"></script></html>
+<script src="snap.js?v=15"></script><script src="relief-view.js?v=1"></script><script src="app.js?v=orbit1"></script><script src="help.js?v=orbit1"></script></html>

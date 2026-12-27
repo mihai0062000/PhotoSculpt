@@ -4,6 +4,12 @@ Hover over a setting or select its question mark to see how it affects the resul
 
 Select **Default** beside a slider to restore only that setting. The button is disabled at its original value. Offset and Amplitude reset only for the selected person. When a preview is available it updates automatically.
 
+## Rotate the shaded relief
+
+Choose **Shaded relief** after calculating depth. Drag horizontally or vertically with a mouse or one finger to rotate the surface, sides and back. Focus the canvas and use the arrow keys for 5° steps. **Reset view** restores the original shaded image and Fit zoom. Crop opens in the front view.
+
+Rotation runs locally in the browser. The mesh samples the current 8-bit preview and uses the print width, aspect ratio, base and relief height. It uses fewer points during motion, then refines the view on release. The lighting and mesh are approximate. Rotation leaves the crop, depth data, 16-bit PNG and STL orientation unchanged.
+
 ## Remove an unwanted border
 
 1. Calculate depth in any mode, then choose **Crop**. The frame opens on the full shaded relief.

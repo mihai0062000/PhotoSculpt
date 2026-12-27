@@ -212,6 +212,7 @@ cropKeys.forEach((key,i)=>{
 });
 $('crop').onclick=()=>{
  if(!preview||tool||busy)return msg('Finish the current operation before cropping.');
+ ReliefView.reset();
  cropDraft=cropBox?cropBox.slice():wholeBox();
  view='lit';$('zoom').value='1';fit();refreshCrop();
  msg('Drag an edge or corner to trim. Drag inside to move the frame.');
@@ -226,10 +227,36 @@ $('applyCrop').onclick=()=>{
 };
 $('resetCrop').onclick=()=>call('preview',null);
 
+function canRotate(){
+ return view==='lit'&&!!preview&&!cropDraft&&!tool;
+}
+$('resetView').onclick=()=>{
+ ReliefView.reset();
+ $('zoom').value='1';
+ fit();
+ stage.scrollLeft=stage.scrollTop=0;
+};
+c.onkeydown=e=>{
+ if(!canRotate())return;
+ const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(!step)return;
+ e.preventDefault();
+ ReliefView.rotate(step[0]*Math.PI/36,step[1]*Math.PI/36,paint);
+};
 function paint(){
  syncDraw();cropControls();
+ const orbit=canRotate();
+ $('orbitBar').hidden=!orbit;
+ c.tabIndex=orbit?0:-1;
+ c.ariaLabel=orbit?'Shaded relief. Drag or use arrow keys to rotate.':'PhotoSculpt preview';
+ c.style.cursor=orbit?'grab':'crosshair';
  if(!im)return;
  if(cropDraft){ctx.drawImage(fullLit,0,0,c.width,c.height);drawCrop();return}
+ if(orbit&&ReliefView.active()){
+  const width=+$('width').value||160;
+  ReliefView.render(ctx,preview,width,width*cropRatio(cropBox),+$('base').value||2,+$('relief').value||6);
+  return;
+ }
  ctx.drawImage(view==='source'||!preview?im:view==='lit'?lit:preview,0,0,c.width,c.height);
  if(view!=='source'||cfg.pipeline==='global')return;
  const u=c.width/c.getBoundingClientRect().width;
@@ -269,6 +296,7 @@ function paint(){
  }
 }
 function invalidate(){
+ ReliefView.reset();
  const hadCrop=!!cropBox;
  serial++;token='';preview=lit=fullLit=fullShape=cropBox=cropDraft=cropDrag=null;
  view='source';clearTimeout(timer);fit();if(hadCrop)estimate();
@@ -370,14 +398,16 @@ $('layers').onchange=e=>{idx=+e.target.value;view='source';fit();update()};
 $('remove').onclick=()=>{contours.splice(idx,1);markShared();cfg.people.splice(idx,1);idx=0;invalidate();update()};
 $('anchor').onclick=()=>{view='source';tool='ref';fit();msg('Drag out from the center of the face. Click once to clear the reference.')};
 function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(x=>Math.max(0,Math.min(1,x)))}
-c.onpointerdown=e=>{if(e.button>0)return;if(cropDraft)return startCropDrag(e);if(view!=='source'||cfg.pipeline==='global')return;if(tool==='polygon'){addPoint(e)}else if(tool==='ref'){drag=point(e);c.setPointerCapture(e.pointerId)}};
+c.onpointerdown=e=>{if(e.button>0)return;if(canRotate())return ReliefView.start(e);if(cropDraft)return startCropDrag(e);if(view!=='source'||cfg.pipeline==='global')return;if(tool==='polygon'){addPoint(e)}else if(tool==='ref'){drag=point(e);c.setPointerCapture(e.pointerId)}};
 c.onpointerleave=()=>{if(hover){hover=null;paint()}};
 c.onpointermove=e=>{
+ if(canRotate())return ReliefView.move(e,paint);
  if(cropDraft)return moveCrop(e);
  if(tool==='polygon'&&e.pointerType!=='touch'){hover=pick(e);paint();return}
  if(!drag)return;let [x,y]=point(e);let rad=Math.min(1,Math.hypot((x-drag[0])*c.width,(y-drag[1])*c.height)/Math.min(c.width,c.height));cfg.people[idx].anchor=rad>.008?[...drag,rad]:null;paint()};
-c.onpointerup=e=>{if(cropDrag?.id===e.pointerId){moveCrop(e);cropDrag=null;return}if(drag){c.onpointermove(e);drag=null;tool='';schedule()}};
-c.onpointercancel=()=>{drag=cropDrag=null};
+c.onpointerup=e=>{if(canRotate())return ReliefView.end(e,paint);if(cropDrag?.id===e.pointerId){moveCrop(e);cropDrag=null;return}if(drag){c.onpointermove(e);drag=null;tool='';schedule()}};
+c.onpointercancel=e=>{drag=cropDrag=null;ReliefView.end(e,paint)};
+c.onlostpointercapture=e=>ReliefView.end(e,paint);
 $('keep').onchange=e=>{cfg.keep=e.target.checked;schedule()};
 function schedule(){clearTimeout(timer);if(token)timer=setTimeout(()=>call('preview'),220)}
 function shade(img){let canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
@@ -420,7 +450,7 @@ async function call(action,nextCrop=undefined){
   await overview.decode();if(id!==serial)return;
  }
  fullShape=j.full_shape;fullLit=overview;
- if(applying){cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
+ if(applying){ReliefView.reset();cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
  token=j.token;preview=img;lit=shaded;view=view==='lit'?'lit':'result';fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
  }catch(e){if(id===serial)msg(e.message)}finally{busy=false;cropControls()}
 }

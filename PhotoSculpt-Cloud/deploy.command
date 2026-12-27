@@ -61,7 +61,7 @@ API=$(python -c 'import modal; print(modal.Function.from_name("photosculpt","web
 echo "3/4 · Checking the backend and deploying the frontend."
 python "$SRC/tests/live.py" "$API" "$RELIEF_ORIGIN"
 cd "$SITE"
-for file in index.html snap.js app.js help.js cloud.js vercel.json; do cp "$SRC/frontend/$file" .; done
+for file in index.html snap.js relief-view.js app.js help.js cloud.js vercel.json; do cp "$SRC/frontend/$file" .; done
 printf 'window.RELIEF_API = "%s";\n' "$API" > config.js
 DEPLOYMENT=$("$VC" deploy --prod --project "$PROJECT" --create-if-missing --yes)
 echo "4/4 · Checking the production domain."
