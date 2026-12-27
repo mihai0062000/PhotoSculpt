@@ -55,6 +55,8 @@ Cloud initially returns token and expires in Unix seconds. Only the cloud API su
 {"action":"status","token":"RECEIVED_TOKEN","settings":{"people":[]}}
 ```
 
+An optional top-level `crop_box` on preview, png and stl requests contains integer pixel boundaries [left, top, right, bottom] on the full processed map, with exclusive right and bottom. Each axis must retain at least two pixels. Send the rectangle on each request. Omit it to restore the full field. Composition and RGB engraving use full coordinates. Slicing precedes lighting and meshing, so the mesh has a new closed perimeter. Preview responses include full_shape in height, width order and a full_lit overview for editing when cropped.
+
 States include queued, running, ready and failed. Progress may include label, done and total. For preview, png and stl replace action, include the token, preserve settings and dimensions, and omit image, rgb and contours. The server does not retain every control value. Different defaults can make exports disagree with previews.
 
 | Response | Contents |

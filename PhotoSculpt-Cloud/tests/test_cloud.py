@@ -64,6 +64,18 @@ class Cloud(unittest.TestCase):
             r=self.client.post("/api",json=dict(action="preview",settings=data["settings"],token=token))
             self.assertEqual(r.json()["shape"],[64,96])
         self.assertEqual(self.gpu,[("small",3)])
+    def test_crop_reuses_full_session(self):
+        token=self.start(self.base)
+        box=[7,10,87,50]
+        result=self.request("preview",token,crop_box=box).json()
+        self.assertEqual(result["shape"],[40,80])
+        self.assertEqual(result["full_shape"],[64,96])
+        self.assertTrue(result["full_lit"])
+        for bad in ([-1,0,96,64],[0,0,96,65],[1,1,2,4],[90,0,20,50]):
+            self.assertEqual(self.request("png",token,crop_box=bad).status_code,400)
+        self.assertEqual(self.request("preview",token).json()["shape"],[64,96])
+        self.assertEqual(self.gpu,[("base",1)])
+
     def test_cors(self):
         r=self.client.options("/api",headers={"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"x-relief,content-type"})
         self.assertEqual(r.headers["access-control-allow-origin"],self.origin)

@@ -4,6 +4,15 @@ Hover over a setting or select its question mark to see how it affects the resul
 
 Select **Default** beside a slider to restore only that setting. The button is disabled at its original value. Offset and Amplitude reset only for the selected person. When a preview is available it updates automatically.
 
+## Remove an unwanted border
+
+1. Calculate depth in any mode, then choose **Crop**. The frame opens on the full shaded relief.
+2. Drag the top handle below the unwanted band or enter the number of rows to remove in **Top**. Drag corners for two edges, or drag inside to reposition the frame. Margins use processed depth pixels. Check the dimensions beside the controls.
+3. Choose **Apply crop**. Depth, Shaded relief, the 16-bit PNG and the solid STL now use that same rectangle. Width stays fixed in millimetres. Trimming the sides therefore enlarges the remaining features at print scale.
+4. Use **Edit crop** to revise it, **Cancel** to discard pending changes, or **Reset crop** to restore the full map without another inference. Source always shows the original image with its contours. Loading a new image or invalidating the depth calculation resets the crop.
+
+Cropping removes geometry after depth estimation. It cannot undo any effect the border already had on the model prediction.
+
 ## Reference run
 
 1. Choose RGB photo and load a JPG or PNG. Convert HEIC first. Check orientation and remove decorative borders from the source if needed. A banner can look like a physical ridge.

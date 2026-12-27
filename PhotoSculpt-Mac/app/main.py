@@ -40,6 +40,7 @@ class Job(Config):
     action:Literal['infer','preview','png','stl']
     token:str=''
     rgb:str=''
+    crop_box:tuple[int,int,int,int]|None=None
     top:int=Field(0,ge=0,le=25000)
     image:str=''
     network:Literal["small","base"]="small"
@@ -99,13 +100,28 @@ def run(j):
         if j.settings.amount:
             if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
             else: z=engrave(z,state['tex'],j.settings.amount,j.relief)
+        # Crop the finished height field, leaving the full session reusable.
+        full_shape=z.shape
+        ratio=state["ratio"]
+        full_lit=None
+        if j.crop_box is not None:
+            left,top,right,bottom=j.crop_box
+            h,w=full_shape
+            if not (0<=left<=right-2 and right<=w and 0<=top<=bottom-2 and bottom<=h):
+                raise ValueError("Crop must keep at least two pixels on each axis within the relief.")
+            if j.action not in ("png","stl"):
+                overview=Image.fromarray(illuminate(z,j.width,j.relief))
+                overview.thumbnail((1550,1550))
+                full_lit=base64.b64encode(encode(overview)).decode()
+            z=z[top:bottom,left:right]
+            ratio=z.shape[0]/z.shape[1]
         if j.action=='png':
             return Response(encode(Image.fromarray(np.rint(z*65535).astype('uint16'))),media_type='image/png')
         if j.action=='stl':
-            return Response(binary(*mesh(z,j.width,j.base,j.relief,j.pitch,state["ratio"])),media_type='model/stl')
+            return Response(binary(*mesh(z,j.width,j.base,j.relief,j.pitch,ratio)),media_type='model/stl')
         im=Image.fromarray(np.rint(z*255).astype('uint8'));im.thumbnail((1200,1200))
         lit=Image.fromarray(illuminate(z,j.width,j.relief));lit.thumbnail((1550,1550))
-        return dict(info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape)
+        return dict(info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape,full_shape=full_shape,full_lit=full_lit)
 @app.get('/health')
 def health():
     return Response('photosculpt-mac-v15',media_type='text/plain')
