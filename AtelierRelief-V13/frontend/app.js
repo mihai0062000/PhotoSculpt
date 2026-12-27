@@ -164,7 +164,7 @@ function invalidate(){serial++;token='';preview=lit=null;view='source';clearTime
 function range(group,obj,key,label,min,max,step){
  let row=document.createElement('label');row.textContent=label;
  let out=document.createElement('output'),input=document.createElement('input');
- Object.assign(input,{type:'range',min,max,step,value:obj[key]});out.textContent=input.value;
+ if(input.dataset)input.dataset.setting=key;Object.assign(input,{type:'range',min,max,step,value:obj[key]});out.textContent=input.value;
  input.oninput=()=>{obj[key]=+input.value;out.textContent=input.value;schedule()};
  if(key==='feather')input.oninput=()=>{obj[key]=+input.value;out.textContent=+input.value===0?'0 · exact':input.value;schedule()};row.append(out,input);$(group).append(row)
 }

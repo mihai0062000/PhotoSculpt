@@ -1,8 +1,8 @@
-# Atelier Relief 15 • Start here
+# Atelier Relief • Start here
 
 The Mac and cloud editions share an English editor and the same relief calculations. This bundle contains source code, launchers, guides, historical measurements and tests. It contains no personal photos, model weights, login credentials or private deployment settings.
 
-**Already running the Mac edition from V11–V14?** Save your exports, stop the old server with Control+C, open the new AtelierRelief-Mac folder and double-click 3 Run Frontend.command. Reload the page if needed. The header should say Mac 15. Skip installation if your existing setup works.
+**Already running the Mac edition from V11–V15?** Save your exports, stop the old server with Control+C, open the new AtelierRelief-Mac folder and double-click 3 Run Frontend.command. Reload the page if needed. The header should say Atelier Relief · Mac. Skip installation if your existing setup works.
 
 **Low on disk space?** Open 4 Storage.command in the same folder. It displays sizes before offering any changes. Read the [storage guide](docs/08-storage.md) before removing files. Keep runtime-v11, python and models.
 
@@ -24,4 +24,4 @@ The Mac and cloud editions share an English editor and the same relief calculati
 - [07 • Troubleshooting, roadmap and experiment record](docs/07-next.md)
 - [08 • Mac storage and cleanup](docs/08-storage.md)
 
-For a new AI session, attach this archive and the prompt. If the assistant cannot open archives, start with [CONTEXT-AI.md](CONTEXT-AI.md) and provide the relevant sources separately. To update the standalone text from these guides, run python checks/context.py in the bundle root.
+For a new AI session, share this repository and the prompt. If the assistant cannot open archives, start with [CONTEXT-AI.md](CONTEXT-AI.md) and provide the relevant sources separately. To update the standalone text from these guides, run python checks/context.py in the bundle root.
