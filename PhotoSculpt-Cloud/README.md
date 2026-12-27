@@ -1,5 +1,7 @@
 # PhotoSculpt • Vercel and Modal
 
+For automatic updates from main, follow [production setup](../docs/deployment.md). Use the Mac deployment below only for initial manual setup.
+
 The directory name, API version 13 and fixed Modal service name preserve the deployment identity. This edition uses the English V15 editor. Updating local files does not publish them. Existing sites need a new deployment for the changes to appear.
 
 ## First deployment from Apple Silicon
