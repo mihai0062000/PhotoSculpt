@@ -20,7 +20,7 @@ const ReliefView=(()=>{
   // XYZ plus unit normal. Duplicate the rim so the vertical walls shade separately.
   const points=new Float32Array(6*(count+4*(nx+ny)+4));
   const faces=new Uint32Array(6*((nx-1)*(ny-1)+2*(nx+ny-2)+1));
-  let n=0,f=0,peak=0;
+  let n=0,f=0;
   function vertex(x,y,z,a,b,c){
    const m=1/Math.sqrt(a*a+b*b+c*c);
    points[n++]=x;points[n++]=y;points[n++]=z;
@@ -37,7 +37,6 @@ const ReliefView=(()=>{
    const sx=(data[j-l]-data[j+r])*scale/(dx*(l&&r?2:1));
    const sy=(data[j+b]-data[j-t])*scale/(dy*(t&&b?2:1));
    const z=base+data[j]*scale;
-   peak=Math.max(peak,z);
    vertex(x*dx-width/2,height/2-y*dy,z,sx,sy,1);
    if(x&&y)quad(i-nx-1,i-nx,i-1,i);
   }
@@ -54,7 +53,7 @@ const ReliefView=(()=>{
   const v=n/6;
   for(const y of [-height/2,height/2])for(const x of [-width/2,width/2])vertex(x,y,0,0,0,-1);
   quad(v,v+1,v+2,v+3);
-  return {points,faces,peak,projected:new Float32Array(4*n/6)};
+  return {points,faces,projected:new Float32Array(4*n/6)};
  }
  // Use pixel centres and barycentric interpolation for visibility and light.
  function triangle(p,a,b,c,w,h){
@@ -92,16 +91,16 @@ const ReliefView=(()=>{
   }
   pixels.data.fill(0);depth.fill(-Infinity);
   if(source!==image){source=image;meshes=[]}
-  const {points,faces,peak,projected:p}=meshes[level]??=build(image,width,height,base,relief,drag?180:640);
+  const {points,faces,projected:p}=meshes[level]??=build(image,width,height,base,relief,drag?180:640);
   const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
-  const spanX=Math.abs(a)*width+Math.abs(b)*peak;
-  const spanY=Math.abs(c)*height+Math.abs(d)*(Math.abs(b)*width+Math.abs(a)*peak);
-  const zoom=Math.min(w/Math.max(width,spanX),h/Math.max(height,spanY))*.97;
+  // Keep the front view's physical scale. Raster bounds clip rotated corners.
+  // Separate buffer ratios cancel pixel rounding when the canvas is drawn back.
+  const scaleX=w/width,scaleY=h/height,centerZ=(base+relief)/2;
   for(let i=0,j=0;i<points.length;i+=6,j+=4){
-   const x=points[i],y=points[i+1],z=points[i+2]-peak/2;
+   const x=points[i],y=points[i+1],z=points[i+2]-centerZ;
    const rz=a*z-b*x;
-   p[j]=w/2+zoom*(a*x+b*z);
-   p[j+1]=h/2-zoom*(c*y-d*rz);
+   p[j]=w/2+scaleX*(a*x+b*z);
+   p[j+1]=h/2-scaleY*(c*y-d*rz);
    p[j+2]=d*y+c*rz;
    const nx=points[i+3],ny=points[i+4],nz=points[i+5];
    const q=a*nz-b*nx;
