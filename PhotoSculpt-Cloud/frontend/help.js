@@ -1,16 +1,15 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
- bust:"Open a closed 3D bust from a frontal primary face. One person per STL.",
- bustPerson:"Select a person by their number on the source photo.",
- bustHair:"Add a generic swept hairstyle. This is a sculpted approximation.",
- bustHeight:"Overall height including the base. Choose 50–240 mm.",
- resetBust:"Show the front of the bust again.",
- saveBust:"Download the upright bust with its integrated base. Check overhangs before printing.",
+ bust:"Make a single freestanding group from the current relief. Use Individual contours for a manual cutout.",
+ groupCut:"Depth cutoff for the connected foreground. Zero keeps the full frame. Background and distant hands may share similar depths.",
+ bustHeight:"Overall height in millimetres including the base. Relief depth stays in millimetres.",
+ resetBust:"Show the front of the group again.",
+ saveBust:"Download the upright group on a flat base. Check overhangs in your slicer.",
  changes:"Compare the final relief with reference influence set to zero. Shown over the full original image, including cropped areas. Colors never enter your STL or PNG.",
  volume:"Raises the visible faces above the global depth. Zero restores Global. Try 0.84 for the previous strength or up to 2 for more projection.",
  influence:"Blends in depth corrections from aligned references. Zero keeps only primary landmark depth.",
- multiTab:"Mark noses and add photos for each person. Uses Small and a 18 mm starting relief.",
+ multiTab:"Mark noses and add photos for each person. Uses Small and an 18 mm starting relief.",
  singleTab:"Return to the standard editor and restore the previous print depth.",
  crop:"Trim the shaded relief without running depth estimation again. Drag edges or enter pixel margins.",
  resetCrop:"Restore the full relief and both exports. Your settings and contours stay in place.",
