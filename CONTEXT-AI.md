@@ -654,6 +654,13 @@ for articulated bodies and hands, and https://github.com/microsoft/MoGe
 for monocular geometry. Neither was run. The current approach directly
 preserves the photo composition, including the visible hand on a shoulder.
 
+5. Regression checkpoint before separate 3D figures. tests/test_regression.py
+uses synthetic inputs and fixed samples from PR 12 for Global, Individual,
+Classic and Multi-photo. A session must survive changes of influence, crop,
+group preview and STL export without changing its original 16-bit PNG. Run it
+through the standard CI discovery command. Do not refresh reference values just
+to make a failure pass. Review the intended geometry change first.
+
 ---
 
 # Automatic production releases
