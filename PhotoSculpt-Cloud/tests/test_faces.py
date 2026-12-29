@@ -32,3 +32,11 @@ class FaceTests(unittest.TestCase):
                      [dict(subject,refs=subject['refs']*7)]]:
             with self.assertRaises(ValidationError):
                 infer(data)
+
+    def test_strong_relief_retains_headroom(self):
+        z = np.full((2,3),.54,'f')
+        lift = np.array([[0,.1,.2],[.25,.3,.35]],'f')
+        result = apply_faces(z,[(0,0,lift,np.zeros_like(z))],2,0)
+        self.assertTrue(np.all(np.diff(result.ravel())>0))
+        self.assertLess(result.max(),1)
+        self.assertAlmostEqual(result[0,1],.74)
