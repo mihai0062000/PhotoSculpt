@@ -91,7 +91,7 @@ const ReliefView=(()=>{
   }
   pixels.data.fill(0);depth.fill(-Infinity);
   if(source!==image){source=image;meshes=[]}
-  const {points,faces,projected:p}=meshes[level]??=build(image,width,height,base,relief,drag?180:640);
+  const {points,faces,projected:p}=image.points?image:(meshes[level]??=build(image,width,height,base,relief,drag?180:640));
   const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
   // Keep the front view's physical scale. Raster bounds clip rotated corners.
   // Separate buffer ratios cancel pixel rounding when the canvas is drawn back.
@@ -138,5 +138,29 @@ const ReliefView=(()=>{
   if(e.type==='pointerup')move(e,paint);
   drag=null;paint();
  }
- return {start,move,end,rotate,render,reset,active:()=>!!(yaw||pitch)};
+ // Convert upright STL axes to viewer coordinates and average vertex normals.
+ function portrait(data,height){
+  function decode(str,Type){
+   return new Type(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer);
+  }
+  const v=decode(data.vertices,Float32Array),faces=decode(data.triangles,Uint32Array);
+  const points=new Float32Array(v.length*2);
+  for(let i=0;i<v.length;i+=3){
+   points[i*2]=v[i];points[i*2+1]=v[i+2]-height/2;points[i*2+2]=-v[i+1];
+  }
+  for(let i=0;i<faces.length;i+=3){
+   const a=6*faces[i],b=6*faces[i+1],c=6*faces[i+2];
+   const x=points[b]-points[a],y=points[b+1]-points[a+1],z=points[b+2]-points[a+2];
+   const u=points[c]-points[a],w=points[c+1]-points[a+1],t=points[c+2]-points[a+2];
+   for(const j of [a,b,c]){
+    points[j+3]+=y*t-z*w;points[j+4]+=z*u-x*t;points[j+5]+=x*w-y*u;
+   }
+  }
+  for(let j=3;j<points.length;j+=6){
+   const n=Math.hypot(points[j],points[j+1],points[j+2])||1;
+   points[j]/=n;points[j+1]/=n;points[j+2]/=n;
+  }
+  return {points,faces,projected:new Float32Array(4*v.length/3)};
+ }
+ return {portrait,start,move,end,rotate,render,reset,active:()=>!!(yaw||pitch)};
 })();

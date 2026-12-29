@@ -1,6 +1,12 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ bust:"Open a closed 3D bust from a frontal primary face. One person per STL.",
+ bustPerson:"Select a person by their number on the source photo.",
+ bustHair:"Add a generic swept hairstyle. This is a sculpted approximation.",
+ bustHeight:"Overall height including the base. Choose 50–240 mm.",
+ resetBust:"Show the front of the bust again.",
+ saveBust:"Download the upright bust with its integrated base. Check overhangs before printing.",
  changes:"Compare the final relief with reference influence set to zero. Shown over the full original image, including cropped areas. Colors never enter your STL or PNG.",
  volume:"Raises the visible faces above the global depth. Zero restores Global. Try 0.84 for the previous strength or up to 2 for more projection.",
  influence:"Blends in depth corrections from aligned references. Zero keeps only primary landmark depth.",
