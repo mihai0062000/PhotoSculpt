@@ -13,7 +13,11 @@ base=modal.Image.debian_slim(python_version="3.12").env({
 })
 cpu=base.pip_install("numpy==2.2.6","Pillow>=11.3,<13","scipy==1.15.3",
                      "fastapi[standard]>=0.115,<1","pydantic>=2.10,<3")
-for module in ("main","pipeline","model","engine","scene","solid"):
+cpu=(cpu.apt_install("libgl1","libglib2.0-0","libportaudio2","ca-certificates")
+     .pip_install("mediapipe==0.10.32","opencv-contrib-python==4.12.0.88","numpy==2.2.6")
+     .add_local_file(root/"install_face.py","/root/install_face.py",copy=True)
+     .run_commands("python /root/install_face.py && python -c 'import mediapipe'"))
+for module in ("faces","main","pipeline","model","engine","scene","solid"):
     cpu=cpu.add_local_file(root/f"{module}.py",f"/root/{module}.py")
 gpu=(modal.Image.debian_slim(python_version="3.12")
      .apt_install("curl","ca-certificates")

@@ -1,6 +1,10 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ volume:"Raises the visible faces above the global depth. Zero restores the global surface.",
+ influence:"Blends in depth corrections from aligned references. Zero keeps only primary landmark depth.",
+ multiTab:"Mark noses and add photos for each person. Uses Small and a 12 mm starting relief.",
+ singleTab:"Return to the standard editor and restore the previous print depth.",
  crop:"Trim the shaded relief without running depth estimation again. Drag edges or enter pixel margins.",
  resetCrop:"Restore the full relief and both exports. Your settings and contours stay in place.",
  applyCrop:"Keep the selected area in Depth, Shaded relief, PNG and STL. Print height follows the new aspect ratio.",
