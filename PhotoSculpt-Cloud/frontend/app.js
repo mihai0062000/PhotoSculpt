@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
 const personDefaults={gain:.6,offset:0,anchor:null};
 const defaults={volume:1.25,influence:.75,pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
 const cfg={...defaults,people:[]};
-let im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
+let overlay=null,im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
 const msg=s=>$('msg').textContent=s;
 const colors=['#73f5c2','#f7a16d','#81c9ff','#eb92f5','#ffe35d'];
 const frame=[[0,0],[1,0],[1,1],[0,1]];
@@ -245,6 +245,13 @@ c.onkeydown=e=>{
 };
 function paint(){
  syncDraw();cropControls();
+ $('changes').hidden=!overlay;
+ $('legend').hidden=view!=='changes'||!!cropDraft;
+ if(view==='changes'&&overlay&&!cropDraft){
+  $('orbitBar').hidden=true;
+  c.style.cursor='default';c.ariaLabel='Reference effect on original photo';
+  ctx.drawImage(im,0,0,c.width,c.height);ctx.drawImage(overlay,0,0,c.width,c.height);return;
+ }
  const orbit=canRotate();
  $('orbitBar').hidden=!orbit;
  c.tabIndex=orbit?0:-1;
@@ -299,7 +306,7 @@ function paint(){
 function invalidate(){
  ReliefView.reset();
  const hadCrop=!!cropBox;
- serial++;token='';preview=lit=fullLit=fullShape=cropBox=cropDraft=cropDrag=null;
+ overlay=null;serial++;token='';preview=lit=fullLit=fullShape=cropBox=cropDraft=cropDrag=null;
  view='source';clearTimeout(timer);fit();if(hadCrop)estimate();
 }
 function range(group,obj,key,label,min,max,step){
@@ -340,7 +347,7 @@ for(const [id,title,value,min,max] of [['width','Width · mm',160,10,500],['base
 const stage=c.parentElement;
 function fit(){
  if(!im){paint();return}
- const cropped=view!=='source'&&!cropDraft&&cropBox;
+ const cropped=view!=='source'&&view!=='changes'&&!cropDraft&&cropBox;
  const ratio=cropped?1/cropRatio(cropBox):im.width/im.height;
  if(fullShape){
   const w=cropped?cropBox[2]-cropBox[0]:fullShape[1],h=cropped?cropBox[3]-cropBox[1]:fullShape[0];
@@ -460,13 +467,16 @@ async function call(action,nextCrop=undefined){
   overview=new Image();overview.src='data:image/png;base64,'+j.full_lit;
   await overview.decode();if(id!==serial)return;
  }
+ let map=null;
+ if(j.overlay){map=new Image();map.src='data:image/png;base64,'+j.overlay;await map.decode();if(id!==serial)return}
+ overlay=map;
  fullShape=j.full_shape;fullLit=overview;
  if(applying){ReliefView.reset();cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
- token=j.token;preview=img;lit=shaded;view=(multi&&action==='infer')||view==='lit'?'lit':'result';fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
+ token=j.token;preview=img;lit=shaded;view=view==='changes'&&overlay?'changes':((multi&&action==='infer')||view==='lit'?'lit':'result');fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
  }catch(e){if(id===serial)msg(e.message)}finally{busy=false;cropControls()}
 }
 $('run').onclick=()=>call('infer');for(let k of ['png','stl'])$(k).onclick=()=>call(k);
-for(let k of ['source','lit','result'])$(k).onclick=()=>{if(k!=='source'&&tool==='polygon')return msg('Close or cancel the contour.');if(k!=='source'&&!preview)return msg('Calculate depth.');view=k;fit()};
+for(let k of ['source','lit','result','changes'])$(k).onclick=()=>{if(k!=='source'&&tool==='polygon')return msg('Close or cancel the contour.');if(k!=='source'&&!preview)return msg('Calculate depth.');view=k;fit()};
 update()
 
 

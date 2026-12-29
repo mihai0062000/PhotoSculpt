@@ -52,3 +52,11 @@ No physical print yet. Multi-photo uses Global. Individual remains separate.
 
 Next checkpoints are a signed reference overlay and printable busts. Keep each
 on its own PR. Do not generate facial pixels or use diffusion to fill facial shape.
+
+2. Reference map. After calculation choose Reference map to see the full primary
+photo with a signed overlay. The server recomposes the same field with influence
+zero, including engraving and clipping. Positive differences are orange and
+negative differences blue. Opacity ramps between 0.01 and 0.50 mm. The overlay
+is independent of crop. It is not a detection confidence map, nor a claim that
+the camera measured these features. Slider changes reuse cached geometry.
+PNG and STL never contain overlay colors.

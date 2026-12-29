@@ -42,7 +42,10 @@
 <small id="drawTip" hidden><b></b> Pink marks shared edges. Dotted lines show the preview. ⌘Z undoes a click. Hold Option to skip snapping.</small>
 <div class="line" id="zoomBar" hidden><label>Zoom <select id="zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><small id="aspect"></small></div>
 <div class="stage"><div id="tip">Load a photo or a depth map.<br>Global mode works without contours.</div><canvas id="canvas" hidden></canvas></div>
-<nav id="viewTools"><button id="source">Source</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="crop" hidden>Crop</button><button id="resetCrop" hidden>Reset crop</button><button id="run">Calculate depth</button></nav>
+<nav id="viewTools"><button id="source">Source</button><button id="changes" hidden>Reference map</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="crop" hidden>Crop</button><button id="resetCrop" hidden>Reset crop</button><button id="run">Calculate depth</button></nav>
+<div id="legend" hidden><strong>Reference effect · full source</strong>
+<div class="line"><span><b style="color:#00779b">◀ Blue</b> inward</span><span><b style="color:#b24b00">Orange ▶</b> outward</span></div>
+<small>Faint at 0.01 mm · strongest at 0.50 mm and above. This shows an estimated height change, not confidence.</small></div>
 <div id="orbitBar" class="line" hidden><button id="resetView">Reset view</button><small>Drag to rotate · Arrow keys for small steps</small></div>
 <div id="cropPanel" hidden>
 <strong>Trim edges · px</strong> <small id="cropSize"></small>
@@ -62,4 +65,4 @@
 <label>RGB top crop · px<input id="top" type="number" value="0" min="0"></label></div>
 <div id="all"></div><div id="level"></div><div id="fade"></div><label id="filterRow"><input type="checkbox" id="foreground"> Filter background by depth</label><div id="scene"></div><div id="contrast"></div><div id="classic" hidden><div id="global"></div><label><input id="keep" type="checkbox" checked> Keep background</label></div>
 <hr><h2>Print dimensions</h2><div class="dims" id="dims"></div><p id="estimate"></p><nav><button id="png">16-bit PNG</button><button id="stl" class="primary">Export STL</button></nav></aside></main>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=2"></script><script src="app.js?v=multi1"></script><script src="help.js?v=multi1"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=2"></script><script src="app.js?v=delta1"></script><script src="help.js?v=multi1"></script></html>
