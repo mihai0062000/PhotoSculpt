@@ -16,7 +16,15 @@ class Layer(Config):
     anchor:tuple[Unit,Unit,Unit]|None=None
     gain:float=Field(.6,ge=0,le=2)
     offset:float=Field(0,ge=-1,le=1)
+class Reference(Config):
+    image:str=Field(min_length=1,max_length=3000000)
+    mark:tuple[Unit,Unit]|None=None
+class Subject(Config):
+    mark:tuple[Unit,Unit]
+    refs:list[Reference]=Field(min_length=1,max_length=6)
 class Settings(Config):
+    volume:Unit=.84
+    influence:Unit=.75
     people:list[Layer]=Field(max_length=12)
     low:float=Field(2,ge=0,le=49)
     high:float=Field(98,ge=51,le=100)
@@ -42,6 +50,7 @@ class Job(Config):
     resolution:Literal[518,770,1036]=518
     mode:Literal['photo','map']='photo'
     contours:list[Annotated[list[tuple[Unit,Unit]],Field(min_length=3,max_length=2000)]]=Field(default_factory=list,max_length=12)
+    subjects:list[Subject]=Field(default_factory=list,max_length=4)
     settings:Settings
     width:float=Field(160,ge=10,le=500)
     base:float=Field(2,ge=.5,le=20)
@@ -68,6 +77,12 @@ def calculate(j,infer,progress):
         photo=photo.crop((0,j.top,im.width,j.top+im.height))
     original=im.size
     im.thumbnail((2048,2048),Image.Resampling.LANCZOS)
+    faces,notes=[],[]
+    if j.subjects:
+        from faces import fit_people
+        if j.mode!='photo' or j.settings.pipeline!='global' or j.network!='small':
+            raise ValueError("Multi-photo needs RGB, Global and Small.")
+        faces,notes=fit_people(im,j.subjects,progress)
     records,tensors,coords=[],[],[]
     area=0
     for poly in [None]+([] if j.settings.pipeline=='global' else j.contours):
@@ -92,7 +107,7 @@ def calculate(j,infer,progress):
             progress("Background" if not i else f"Person {i}",i+1,len(records))
         if any(layer[1] is None for layer in records):
             raise RuntimeError("Incomplete depth predictions")
-    return dict(ratio=original[1]/original[0],info=info,layers=records,
+    return dict(ratio=original[1]/original[0],info=info,layers=records,faces=faces,face_notes=notes,
                 tex=texture(photo.resize(im.size)) if photo else None)
 
 def render(j,state):
@@ -107,6 +122,10 @@ def render(j,state):
         if cache and next(iter(cache))[1:]!=(j.settings.pipeline in ('individual','exact'),j.settings.contrast):
             cache.clear()
         z,notes=scene(state['layers'],j.settings,cache)
+    if state.get("faces"):
+        from faces import apply_faces
+        z=apply_faces(z,state["faces"],j.settings.volume,j.settings.influence)
+        notes=notes+state["face_notes"]
     if j.settings.amount:
         if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
         else: z=engrave(z,state['tex'],j.settings.amount,j.relief)

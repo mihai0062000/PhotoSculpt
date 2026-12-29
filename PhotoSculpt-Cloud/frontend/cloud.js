@@ -15,7 +15,7 @@ async function sendJob(body) {
 async function requestCloud(body,id){
   if(body.action!=='infer') return sendJob(body);
   const job=await (await sendJob(body)).json();
-  delete body.image; delete body.rgb; delete body.contours;
+  delete body.subjects; delete body.image; delete body.rgb; delete body.contours;
   let delay=1100;
   while(id===serial){
     await new Promise(resolve=>setTimeout(resolve,delay));

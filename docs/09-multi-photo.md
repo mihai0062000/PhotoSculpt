@@ -1,0 +1,41 @@
+# 09 • Multi-photo relief beta
+
+Cloud only. The offline Mac package and single-photo algorithms stay unchanged.
+Select Multi-photo relief, load a JPG or PNG and tap each nose once on Source.
+Add 1–6 references per person (maximum four people) under People & references.
+For a group or distant face, tap the matching nose in its thumbnail. Use distinct,
+clear three-quarter views from a similar age. A blurred profile may be skipped.
+Check the counts under the preview. Remove a misplaced mark and add it again.
+Changing the main image clears all references. Switching tabs resets the preview and crop.
+
+Start at 12 mm of relief. Compare at the same width, lighting and RGB strength.
+Face volume zero gives the underlying Global surface. With volume enabled,
+reference influence zero keeps only the main landmark lift. These changes, rotation,
+crop, PNG and closed STL reuse the session. A new selection requires Calculate depth.
+
+## Method and evidence
+
+Depth Anything V2 Small estimates the whole scene. MediaPipe Face Landmarker runs
+on Modal CPU on the original and references. The browser resizes references to
+1280 pixels and sends them only with inference. The API has a combined 66 MB body
+limit. Images go through Modal job inputs. Session storage keeps derived fields
+and counts for the existing session lifetime. There is no identity verification.
+Do not publish personal test data. Review retention, consent, authentication and
+model terms before offering this as a commercial service.
+
+faces.py estimates relative pose by similarity alignment on 16 stable landmarks.
+For each of 468 points it solves a regularized scalar depth correction from XY
+reprojection and predicted relative Z. Robust averaging bounds the effect of
+different expressions. Only primary XY positions define the interpolated surface.
+The taper and spatial filter reduce seams. Only original RGB supplies engraving.
+These are learned estimates. Pose, occlusion and expression changes can distort
+the result. This is a front relief with a flat back, with no hidden geometry.
+
+An offline two-person CPU trial at 518 used 4/4 and 5/6 references with manual
+marks, including a shared group shot. A blurred side view failed. The first
+iteration showed forehead and chin seams. Smoothing the displacement before
+compositing reduced them. No physical print or metric accuracy test yet.
+
+Model sources are https://github.com/DepthAnything/Depth-Anything-V2 and
+https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker .
+install_face.py verifies the pinned asset during image build. No weights in Git.

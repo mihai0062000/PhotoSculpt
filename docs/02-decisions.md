@@ -7,7 +7,7 @@ The user easily recognizes changes to a family member's expression. Depth Anythi
 Global was visually convincing at the cost of one prediction. Individual spends N+1 predictions for independent scaling when scene depth overwhelms faces. Compare using the same light and texture. Retain Classic for histogram control. A group photo alone does not require the more expensive method.
 
 ## D03 • One silhouette and an optional reference
-Head-only experiments placed shoulders on another plane. Including the visible body improved continuity but gave faces less input area. A reference circle fixes the median without an additional prediction. There is no face detector, landmark pipeline or automatic segmentation. A second face pass remains an unapproved experiment.
+Head-only experiments placed shoulders on another plane. Including the visible body improved continuity but gave faces less input area. A reference circle fixes the median without an additional prediction. Standard modes have no automatic face detection. See the separate cloud multi-photo experiment in chapter 09.
 
 ## D04 • Rectangular input and precise ownership
 The model consumes dense rectangular images. We extend each bounding rectangle for context and fade the exterior toward the median color instead of adding a hard black border that could become false geometry. The polygon controls the pixels written back. The global prediction includes people. No inpainted background is created.

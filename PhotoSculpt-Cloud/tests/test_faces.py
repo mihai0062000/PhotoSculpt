@@ -1,0 +1,34 @@
+import unittest
+import numpy as np
+from faces import aligned_delta, surface, apply_faces
+from pipeline import Job
+from pydantic import ValidationError
+
+
+class FaceTests(unittest.TestCase):
+    def test_alignment_and_controls(self):
+        p = np.random.default_rng(42).uniform(20,80,(468,3))
+        p[:,2] = .003*((p[:,0]-50)**2+(p[:,1]-50)**2)-5
+        p[234],p[454] = [20,50,0],[80,50,0]
+        rot = np.array([[.8,0,.6],[0,1,0],[-.6,0,.8]])
+        q = p @ rot * 2 + 17
+        np.testing.assert_allclose(aligned_delta(p,q)[0],0,atol=1e-10)
+        q[:100,2] -= 2
+        fields = [surface(p,[aligned_delta(p,q)],(100,100))]
+        z = np.full((100,100),.45,'f')
+        np.testing.assert_array_equal(apply_faces(z,fields,0,1),z)
+        single = apply_faces(z,fields,.8,0)
+        multi = apply_faces(z,fields,.8,1)
+        self.assertTrue(np.any(single!=multi))
+        self.assertTrue(np.isfinite(multi).all())
+        self.assertTrue((multi[:10]==z[:10]).all())
+
+    def test_subject_limits(self):
+        subject = dict(mark=[.2,.3],refs=[dict(image='abc')])
+        def infer(people):
+            return Job(action='infer',settings=dict(people=[]),subjects=people)
+        self.assertEqual(len(infer([subject]).subjects),1)
+        for data in [[subject]*5,[dict(subject,refs=[])],[dict(subject,mark=[2,0])],
+                     [dict(subject,refs=subject['refs']*7)]]:
+            with self.assertRaises(ValidationError):
+                infer(data)

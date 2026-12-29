@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
 const personDefaults={gain:.6,offset:0,anchor:null};
-const defaults={pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
+const defaults={volume:.84,influence:.75,pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
 const cfg={...defaults,people:[]};
 let im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
 const msg=s=>$('msg').textContent=s;
@@ -258,6 +258,7 @@ function paint(){
   return;
  }
  ctx.drawImage(view==='source'||!preview?im:view==='lit'?lit:preview,0,0,c.width,c.height);
+ if(multi&&view==='source')return drawSubjects();
  if(view!=='source'||cfg.pipeline==='global')return;
  const u=c.width/c.getBoundingClientRect().width;
  function line(path,color,size,dash=[]){
@@ -368,7 +369,7 @@ $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;if(file.size>24e6)return msg('Maximum 24 MB.');
  const reader=new FileReader();reader.onload=async()=>{
  const img=new Image();img.src=reader.result;await img.decode();
- resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
+ subjects=[];refreshSubjects();resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
  const s=Math.min(1,2048/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
  $('zoomBar').hidden=false;$('zoom').value='1';$('aspect').textContent=im.width+' × '+im.height+' px';
  $('tip').hidden=true;c.hidden=false;invalidate();update();fit();estimate();msg($('guide').textContent);};reader.readAsDataURL(file)
@@ -398,7 +399,13 @@ $('layers').onchange=e=>{idx=+e.target.value;view='source';fit();update()};
 $('remove').onclick=()=>{contours.splice(idx,1);markShared();cfg.people.splice(idx,1);idx=0;invalidate();update()};
 $('anchor').onclick=()=>{view='source';tool='ref';fit();msg('Drag out from the center of the face. Click once to clear the reference.')};
 function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(x=>Math.max(0,Math.min(1,x)))}
-c.onpointerdown=e=>{if(e.button>0)return;if(canRotate())return ReliefView.start(e);if(cropDraft)return startCropDrag(e);if(view!=='source'||cfg.pipeline==='global')return;if(tool==='polygon'){addPoint(e)}else if(tool==='ref'){drag=point(e);c.setPointerCapture(e.pointerId)}};
+c.onpointerdown=e=>{if(e.button>0)return;if(canRotate())return ReliefView.start(e);if(cropDraft)return startCropDrag(e);
+ if(multi&&view==='source'){
+  if(subjects.length>=4)return msg('Four people maximum.');
+  subjects.push({mark:point(e),refs:[]});refreshSubjects();invalidate();
+  return msg('Add references for Person '+subjects.length+' under People & references.');
+ }
+ if(view!=='source'||cfg.pipeline==='global')return;if(tool==='polygon'){addPoint(e)}else if(tool==='ref'){drag=point(e);c.setPointerCapture(e.pointerId)}};
 c.onpointerleave=()=>{if(hover){hover=null;paint()}};
 c.onpointermove=e=>{
  if(canRotate())return ReliefView.move(e,paint);
@@ -430,6 +437,10 @@ async function call(action,nextCrop=undefined){
  const selected=applying?nextCrop:cropBox;
  if(selected)body.crop_box=selected;
  if(action==='infer'){
+ if(multi){
+  if(loadingRefs||!subjects.length||subjects.some(p=>!p.refs.length))throw Error('Mark each nose and add at least one photo per person.');
+  body.subjects=subjects;
+ }
  Object.assign(body,{image:data,contours:cfg.pipeline==='global'?[]:contours});
  const rgb=$('rgb').files[0];
  if(rgb&&body.mode==='map'){
@@ -451,7 +462,7 @@ async function call(action,nextCrop=undefined){
  }
  fullShape=j.full_shape;fullLit=overview;
  if(applying){ReliefView.reset();cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
- token=j.token;preview=img;lit=shaded;view=view==='lit'?'lit':'result';fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
+ token=j.token;preview=img;lit=shaded;view=(multi&&action==='infer')||view==='lit'?'lit':'result';fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
  }catch(e){if(id===serial)msg(e.message)}finally{busy=false;cropControls()}
 }
 $('run').onclick=()=>call('infer');for(let k of ['png','stl'])$(k).onclick=()=>call(k);
@@ -484,4 +495,107 @@ function modeChange(){
  }[p];
  resetDraw();invalidate();update();msg($('guide').textContent);
 }
+// The two workspaces share a primary photo. Reference pixels only travel on infer.
+let multi=false, subjects=[], previous={}, loadingRefs=false;
+function refreshSubjects(){
+ const list=$('subjects');
+ list.replaceChildren();
+ subjects.forEach((person,i)=>{
+  const card=document.createElement('div');
+  card.className='subject';
+  const label=document.createElement('strong');
+  label.textContent='Person '+(i+1)+' · '+person.refs.length+'/6';
+  const remove=document.createElement('button');
+  remove.textContent='Remove';
+  remove.onclick=()=>{subjects.splice(i,1);refreshSubjects();invalidate()};
+  const row=document.createElement('div');row.className='line';row.append(label,remove);
+  const grid=document.createElement('div');grid.className='refGrid';
+  person.refs.forEach((ref,n)=>{
+   const item=document.createElement('div'),photo=document.createElement('button');
+   photo.className='refPhoto';photo.title='Tap the nose to select a face';
+   const image=new Image();image.src='data:image/jpeg;base64,'+ref.image;
+   image.alt='Reference '+(n+1)+' for person '+(i+1);
+   photo.append(image);
+   if(ref.mark){
+    const pin=document.createElement('span');
+    pin.style.left=ref.mark[0]*100+'%';pin.style.top=ref.mark[1]*100+'%';photo.append(pin);
+   }
+   photo.onclick=e=>{
+    const r=image.getBoundingClientRect();
+    if(!e.detail)return;
+    ref.mark=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(v=>Math.max(0,Math.min(1,v)));
+    refreshSubjects();invalidate();
+   };
+   const clear=document.createElement('button');clear.textContent='× Remove '+(n+1);
+   clear.onclick=()=>{person.refs.splice(n,1);refreshSubjects();invalidate()};
+   item.append(photo,clear);grid.append(item);
+  });
+  const add=document.createElement('button');add.className='primary';add.textContent='+ Add photos';
+  add.disabled=loadingRefs||person.refs.length>=6;
+  add.onclick=()=>{
+   const files=document.createElement('input');files.type='file';files.accept='image/jpeg,image/png';files.multiple=true;
+   files.onchange=async()=>{
+    if(!files.files.length||!subjects.includes(person))return;
+    if(files.files.length+person.refs.length>6)return msg('Choose up to six photos per person.');
+    loadingRefs=true;refreshSubjects();invalidate();
+    try{
+     const batch=[];
+     for(const file of files.files){
+      if(file.size>24e6)throw Error('Use JPG or PNG up to 24 MB.');
+      const img=new Image(),url=URL.createObjectURL(file);
+      try{
+       img.src=url;await img.decode();
+       const tmp=document.createElement('canvas'),s=Math.min(1,1280/Math.max(img.width,img.height));
+       tmp.width=Math.max(1,Math.round(img.width*s));tmp.height=Math.max(1,Math.round(img.height*s));
+       tmp.getContext('2d').drawImage(img,0,0,tmp.width,tmp.height);
+       batch.push({image:tmp.toDataURL('image/jpeg',.9).split(',')[1]});
+      }finally{URL.revokeObjectURL(url)}
+     }
+     if(subjects.includes(person)){person.refs.push(...batch);invalidate();msg('For group photos, tap the correct nose in each thumbnail.')}
+    }catch(e){msg('Cannot load references. Choose JPG or PNG up to 24 MB each.')}
+    finally{loadingRefs=false;refreshSubjects()}
+   };
+   files.click();
+  };
+  card.append(row,grid,add);list.append(card);
+ });
+ $('emptyPeople').hidden=!!subjects.length;
+}
+function drawSubjects(){
+ const r=15*c.width/Math.max(1,c.getBoundingClientRect().width);
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+r+'px system-ui';
+ subjects.forEach(({mark:[x,y]},i)=>{
+  ctx.fillStyle=colors[i];ctx.strokeStyle='#143433';ctx.lineWidth=r*.13;
+  ctx.beginPath();ctx.arc(x*c.width,y*c.height,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#143433';ctx.fillText(String(i+1),x*c.width,y*c.height);
+ });
+ ctx.restore();
+}
+function workspace(next){
+ if(next===multi)return;
+ if(busy||loadingRefs||cropDraft||tool)return msg('Finish the current operation first.');
+ multi=next;
+ const fields=['mode','pipeline','network','relief'];
+ if(next){
+  previous=Object.fromEntries(fields.map(k=>[k,$(k).value]));
+  $('mode').value='photo';$('network').value='small';$('pipeline').value='global';
+  $('relief').value=12;
+ }else for(const k of fields)$(k).value=previous[k];
+ for(const k of ['mode','pipeline','network'])$(k).disabled=multi;
+ $('mapTools').hidden=$('mode').value!=='map';$('resGroup').hidden=!$('mapTools').hidden;
+ $('singleTab').setAttribute('aria-pressed',String(!multi));
+ $('multiTab').setAttribute('aria-pressed',String(multi));
+ $('multiPanel').hidden=!multi;
+ $('tip').textContent=multi?'Load your main photo, then tap each nose.':'Load a photo or a depth map.';
+ changeModel();modeChange();estimate();refreshSubjects();
+ if(multi){
+  $('guide').textContent='Tap each nose once, then add photos under People & references. Up to four people.';
+  msg($('guide').textContent);
+ }
+}
+$('singleTab').onclick=()=>workspace(false);
+$('multiTab').onclick=()=>workspace(true);
+range('faceControls',cfg,'volume','Face volume',0,1,.01);
+range('faceControls',cfg,'influence','Reference influence',0,1,.01);
+
 $('pipeline').onchange=modeChange;modeChange()
