@@ -603,7 +603,7 @@ field keeps a shorter smoothing radius. Single photo and Mac are unchanged.
 Re-ran Small 518 on CPU, two people, four and five accepted references.
 No physical print yet. Multi-photo uses Global. Individual remains separate.
 
-Next checkpoints are a signed reference overlay and printable busts. Keep each
+Additional checkpoints cover a signed reference overlay and printable busts. Keep each
 on its own PR. Do not generate facial pixels or use diffusion to fill facial shape.
 
 2. Reference map. After calculation choose Reference map to see the full primary
@@ -613,6 +613,31 @@ negative differences blue. Opacity ramps between 0.01 and 0.50 mm. The overlay
 is independent of crop. It is not a detection confidence map, nor a claim that
 the camera measured these features. Slider changes reuse cached geometry.
 PNG and STL never contain overlay colors.
+
+3. Statuette beta. Calculate Multi-photo relief with a frontal main photo, then
+open Statuette. Choose the numbered person, height (50–240 mm, default 110)
+and optional stylized hair. Drag to rotate and export an upright STL. Repeat for
+other subjects. This is a separate bust per subject, not a reconstruction of
+their bodies or the group pose. Check the chin, shoulders and plinth in the
+slicer for overhangs. Hair, ears, skull, neck, shoulders and base are procedural.
+
+The existing session now includes primary landmarks and the bounded displacement
+vector per subject. bust.py aligns a local face frame using the temples, upper
+forehead and chin. It projects primary geometry and registered primary depth
+detail plus optional RGB engraving onto a parametric head. Only the depth axis
+gets the fitted reference correction. No diffusion, swapping or generated facial
+imagery. Geometry remains an estimate, especially around the jaw, eyes and teeth.
+Influence and RGB amount affect the bust. The flat relief settings do not.
+bust_preview returns a 288 by 288 ring mesh to the software renderer. bust uses
+480 by 480 rings and exports 460800 triangles. These calls reuse the session
+and do not start a GPU. Old sessions must recalculate. No raw photos are added
+to Git or saved in session metadata. Treat derived face geometry as sensitive.
+
+Resume here: evaluate the two trial busts printed in matte PLA. Prioritize
+likeness over more texture. Check the jaw transition, forehead and pose errors
+on three-quarter subjects. Do not assume anatomical accuracy or production
+readiness from the closed topology checks. Future work could fit a head outline
+from the actual silhouette and offer independent per-subject hair profiles.
 
 ---
 

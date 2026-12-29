@@ -246,6 +246,7 @@ c.onkeydown=e=>{
 function paint(){
  syncDraw();cropControls();
  $('changes').hidden=!overlay;
+ $('bust').hidden=!overlay;
  $('legend').hidden=view!=='changes'||!!cropDraft;
  if(view==='changes'&&overlay&&!cropDraft){
   $('orbitBar').hidden=true;
@@ -609,3 +610,60 @@ range('faceControls',cfg,'volume','Face volume',0,2,.01);
 range('faceControls',cfg,'influence','Reference influence',0,1,.01);
 
 $('pipeline').onchange=modeChange;modeChange()
+
+// Busts use the current multi-photo session and a separate print size.
+const bustDialog=$('bustDialog'), sculpture=$('sculpture');
+let statue=null, bustRequest=0;
+function drawStatue(){
+ if(!statue||!bustDialog.open)return;
+ const span=statue.height*1.22;
+ ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0);
+}
+function bustInputs(){
+ return {token,settings:cfg,bust_hair:$('bustHair').checked,bust_person:+$('bustPerson').value,bust_height:+$('bustHeight').value};
+}
+async function requestBust(download=false){
+ const key=++bustRequest;
+ const args=bustInputs();
+ const message=$('bustMessage');
+ $('saveBust').disabled=true;
+ if(!download){
+  statue=null;ReliefView.reset();sculpture.getContext('2d').clearRect(0,0,900,900);
+ }
+ if(!$('bustHeight').checkValidity())return message.textContent='Choose a height from 50 to 240 mm.';
+ message.textContent=download?'Building closed STL…':'Building portrait…';
+ try{
+  const response=await sendJob({...args,action:download?'bust':'bust_preview'});
+  if(download){
+   const blob=await response.blob();if(key!==bustRequest)return;
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download='PhotoSculpt-person-'+(args.bust_person+1)+'-'+args.bust_height+'mm.stl';
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   message.textContent='STL ready. Check chin and shoulder supports in your slicer.';
+  }else{
+   const data=await response.json();if(key!==bustRequest)return;
+   statue={mesh:ReliefView.portrait(data,args.bust_height),height:args.bust_height};
+   drawStatue();message.textContent='Drag to rotate. Export uses a denser mesh.';
+  }
+ }catch(e){if(key===bustRequest)message.textContent=e.message}
+ finally{if(key===bustRequest)$('saveBust').disabled=!statue}
+}
+$('bust').onclick=()=>{
+ if(!token||!multi||busy)return msg('Wait for a multi-photo preview.');
+ $('bustPerson').replaceChildren(...subjects.map((_,i)=>new Option('Person '+(i+1),i)));
+ bustDialog.showModal();requestBust();
+};
+$('bustHair').onchange=$('bustPerson').onchange=()=>requestBust();
+$('bustHeight').oninput=()=>{bustRequest++;$('saveBust').disabled=true};
+$('bustHeight').onchange=()=>requestBust();
+$('saveBust').onclick=()=>requestBust(true);
+$('closeBust').onclick=()=>bustDialog.close();
+bustDialog.onclose=()=>{bustRequest++;statue=null;ReliefView.reset();paint()};
+$('resetBust').onclick=()=>{ReliefView.reset();drawStatue()};
+sculpture.onpointerdown=e=>{if(statue)ReliefView.start(e)};
+sculpture.onpointermove=e=>ReliefView.move(e,drawStatue);
+sculpture.onpointerup=sculpture.onpointercancel=e=>ReliefView.end(e,drawStatue);
+sculpture.onkeydown=e=>{
+ const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(a){e.preventDefault();ReliefView.rotate(a[0]*.1,a[1]*.1,drawStatue)}
+};

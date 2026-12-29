@@ -66,7 +66,7 @@ def aligned_delta(primary, ref):
     return np.clip(dz/width,-.06,.06), trust
 
 
-def surface(p, fits, size):
+def reference_delta(p,fits):
     """Keep the original XY and fade displacements at the facial silhouette."""
     width = np.linalg.norm(p[234]-p[454])
     delta = np.zeros(len(p))
@@ -74,6 +74,12 @@ def surface(p, fits, size):
         values, weights = zip(*fits)
         center = np.median(values,axis=0)
         delta = np.average(np.clip(values,center-.025,center+.025),axis=0,weights=weights)
+    return delta
+
+
+def surface(p, fits, size):
+    width = np.linalg.norm(p[234]-p[454])
+    delta = reference_delta(p,fits)
     left, top = np.maximum(0,np.floor(p[:,:2].min(0)-width*.12).astype(int))
     right, bottom = np.minimum(size,np.ceil(p[:,:2].max(0)+width*.12).astype(int)+1)
     if right-left < 12 or bottom-top < 12:
@@ -105,7 +111,7 @@ def fit_people(image, people, progress):
     opts = vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(
         model_asset_path=os.getenv("FACE_MODEL","/opt/face.task")),
         num_faces=8,min_face_detection_confidence=.4)
-    surfaces, notes, noses = [], [], []
+    surfaces, notes, noses, records = [], [], [], []
     with vision.FaceLandmarker.create_from_options(opts) as detector:
         for index, person in enumerate(people,1):
             progress("Aligning person "+str(index),index-1,len(people))
@@ -134,7 +140,8 @@ def fit_people(image, people, progress):
             notes.append(f"Person {index}: {len(fits)}/{len(person.refs)} used" +
                          (" (skipped "+", ".join(skipped)+")" if skipped else ""))
             surfaces.append(surface(p,fits,image.size))
-    return surfaces, notes
+            records.append((p,reference_delta(p,fits)))
+    return surfaces, notes, records
 
 
 def apply_faces(z, surfaces, volume, influence):

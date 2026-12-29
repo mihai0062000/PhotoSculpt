@@ -40,7 +40,7 @@ class Settings(Config):
     detail:float=Field(0,ge=0,le=2)
     feather:float=Field(8,ge=0,le=100)
 class Job(Config):
-    action:Literal['infer','preview','png','stl','status']
+    action:Literal['infer','preview','png','stl','status','bust','bust_preview']
     token:str=Field('',max_length=64)
     rgb:str=Field('',max_length=32000000)
     crop_box:tuple[int,int,int,int]|None=None
@@ -52,6 +52,9 @@ class Job(Config):
     contours:list[Annotated[list[tuple[Unit,Unit]],Field(min_length=3,max_length=2000)]]=Field(default_factory=list,max_length=12)
     subjects:list[Subject]=Field(default_factory=list,max_length=4)
     settings:Settings
+    bust_hair:bool=False
+    bust_person:int=Field(0,ge=0,le=3)
+    bust_height:float=Field(110,ge=50,le=240)
     width:float=Field(160,ge=10,le=500)
     base:float=Field(2,ge=.5,le=20)
     relief:float=Field(4,ge=.1,le=35)
@@ -77,12 +80,12 @@ def calculate(j,infer,progress):
         photo=photo.crop((0,j.top,im.width,j.top+im.height))
     original=im.size
     im.thumbnail((2048,2048),Image.Resampling.LANCZOS)
-    faces,notes=[],[]
+    faces,notes,records3d=[],[],[]
     if j.subjects:
         from faces import fit_people
         if j.mode!='photo' or j.settings.pipeline!='global' or j.network!='small':
             raise ValueError("Multi-photo needs RGB, Global and Small.")
-        faces,notes=fit_people(im,j.subjects,progress)
+        faces,notes,records3d=fit_people(im,j.subjects,progress)
     records,tensors,coords=[],[],[]
     area=0
     for poly in [None]+([] if j.settings.pipeline=='global' else j.contours):
@@ -107,7 +110,7 @@ def calculate(j,infer,progress):
             progress("Background" if not i else f"Person {i}",i+1,len(records))
         if any(layer[1] is None for layer in records):
             raise RuntimeError("Incomplete depth predictions")
-    return dict(ratio=original[1]/original[0],info=info,layers=records,faces=faces,face_notes=notes,
+    return dict(ratio=original[1]/original[0],info=info,layers=records,faces=faces,face_notes=notes,portraits=records3d,
                 tex=texture(photo.resize(im.size)) if photo else None)
 
 def reference_overlay(delta):
@@ -120,6 +123,18 @@ def reference_overlay(delta):
 
 
 def render(j,state):
+    if j.action in ("bust","bust_preview"):
+        from bust import build
+        people = state.get("portraits",[])
+        if j.bust_person >= len(people):
+            raise ValueError("Recalculate multi-photo depth for this person.")
+        v,f = build(people[j.bust_person],state["tex"],j.settings.influence,
+                    j.settings.amount,j.bust_height,j.action=="bust_preview",
+                    scene=state["layers"][0][1],hair=j.bust_hair)
+        if j.action=="bust":
+            return Response(binary(v,f),media_type="model/stl")
+        return dict(vertices=base64.b64encode(v.tobytes()).decode(),
+                    triangles=base64.b64encode(f.tobytes()).decode())
     state["prepared"]={}
     if j.settings.pipeline=='global':
         z,notes=scene(state['layers'][:1],j.settings)
