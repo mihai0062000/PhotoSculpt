@@ -40,3 +40,12 @@ class FaceTests(unittest.TestCase):
         self.assertTrue(np.all(np.diff(result.ravel())>0))
         self.assertLess(result.max(),1)
         self.assertAlmostEqual(result[0,1],.74)
+
+    def test_signed_map(self):
+        from pipeline import reference_overlay
+        a = np.asarray(reference_overlay(np.array([[-1,-.1,0,.1,.5,1]])))[0]
+        self.assertEqual(a[2,3],0)
+        self.assertGreater(a[0,2],a[0,0])
+        self.assertGreater(a[5,0],a[5,2])
+        self.assertEqual(a[1,3],a[3,3])
+        self.assertEqual(a[4,3],a[5,3])

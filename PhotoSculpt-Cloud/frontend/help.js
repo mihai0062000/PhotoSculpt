@@ -1,6 +1,7 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ changes:"Compare the final relief with reference influence set to zero. Shown over the full original image, including cropped areas. Colors never enter your STL or PNG.",
  volume:"Raises the visible faces above the global depth. Zero restores Global. Try 0.84 for the previous strength or up to 2 for more projection.",
  influence:"Blends in depth corrections from aligned references. Zero keeps only primary landmark depth.",
  multiTab:"Mark noses and add photos for each person. Uses Small and a 18 mm starting relief.",

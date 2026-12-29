@@ -110,6 +110,15 @@ def calculate(j,infer,progress):
     return dict(ratio=original[1]/original[0],info=info,layers=records,faces=faces,face_notes=notes,
                 tex=texture(photo.resize(im.size)) if photo else None)
 
+def reference_overlay(delta):
+    """Signed millimetres. Alpha saturates at 0.5 mm on the same fixed scale."""
+    rgba = np.empty((*delta.shape,4),dtype=np.uint8)
+    rgba[:,:,:3] = (0,198,255)
+    rgba[delta>0,:3] = (255,125,0)
+    rgba[:,:,3] = np.rint(210*np.clip((np.abs(delta)-.01)/.49,0,1))
+    return Image.fromarray(rgba)
+
+
 def render(j,state):
     state["prepared"]={}
     if j.settings.pipeline=='global':
@@ -122,13 +131,21 @@ def render(j,state):
         if cache and next(iter(cache))[1:]!=(j.settings.pipeline in ('individual','exact'),j.settings.contrast):
             cache.clear()
         z,notes=scene(state['layers'],j.settings,cache)
+    baseline = None
     if state.get("faces"):
         from faces import apply_faces
+        if j.action=="preview":
+            baseline=apply_faces(z,state["faces"],j.settings.volume,0)
         z=apply_faces(z,state["faces"],j.settings.volume,j.settings.influence)
         notes=notes+state["face_notes"]
     if j.settings.amount:
         if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
         else: z=engrave(z,state['tex'],j.settings.amount,j.relief)
+    overlay = None
+    if baseline is not None:
+        if j.settings.amount and state["tex"] is not None:
+            baseline=engrave(baseline,state["tex"],j.settings.amount,j.relief)
+        overlay=base64.b64encode(encode(reference_overlay((z-baseline)*j.relief))).decode()
     # Crop the finished height field, leaving the full session reusable.
     full_shape=z.shape
     ratio=state["ratio"]
@@ -150,4 +167,4 @@ def render(j,state):
         return Response(binary(*mesh(z,j.width,j.base,j.relief,j.pitch,ratio)),media_type='model/stl')
     im=Image.fromarray(np.rint(z*255).astype('uint8'));im.thumbnail((1200,1200))
     lit=Image.fromarray(illuminate(z,j.width,j.relief));lit.thumbnail((1550,1550))
-    return dict(info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape,full_shape=full_shape,full_lit=full_lit)
+    return dict(overlay=overlay,info=state["info"],lit=base64.b64encode(encode(lit)).decode(),token=state['token'],warnings=notes,png=base64.b64encode(encode(im)).decode(),shape=z.shape,full_shape=full_shape,full_lit=full_lit)
