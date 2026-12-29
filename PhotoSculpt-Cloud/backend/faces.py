@@ -88,9 +88,15 @@ def surface(p, fits, size):
     alpha = np.clip(dist/(.17*width),0,1)
     alpha = alpha**2*(3-2*alpha)
     shape, correction = np.nan_to_num(field).transpose(2,0,1)
-    lift = gaussian_filter(shape + .125,max(1,width*.013))
+    lift = gaussian_filter(shape + .125,max(1,width*.012))
     change = gaussian_filter(correction,max(1,width*.035))
-    return (left,top,(gaussian_filter(alpha*np.clip(lift-.065,0,.4),max(1,width*.042),mode="constant")).astype('f'),(gaussian_filter(alpha*change,max(1,width*.022),mode="constant")).astype('f'))
+    # Smooth the silhouette more than the interior to retain shape near landmarks.
+    weight = gaussian_filter(alpha,max(1,width*.025),mode="constant")
+    broad = gaussian_filter(alpha*np.clip(lift-.065,0,.4),max(1,width*.05),mode="constant")
+    fine = gaussian_filter(alpha*np.clip(lift-.065,0,.4),max(1,width*.021),mode="constant")
+    raised = broad + weight**5 * (fine-broad)
+    correction = gaussian_filter(alpha*change,max(1,width*.022),mode="constant")
+    return left,top,raised.astype('f'),correction.astype('f')
 
 
 def fit_people(image, people, progress):
@@ -137,4 +143,10 @@ def apply_faces(z, surfaces, volume, influence):
         h,w = lift.shape
         region = extra[top:top+h,left:left+w]
         np.maximum(region,volume*(lift+influence*change),out=region)
-    return np.clip(z+extra,0,1)
+    # Preserve the first 75% of local headroom. Ease into the remaining
+    # quarter so increasing volume cannot flatten the tip into a plateau.
+    room = np.maximum(1-z,0)
+    knee = .75*room
+    tail = np.maximum(extra-knee,0)
+    reserve = .25*room
+    return z + np.minimum(extra,knee) + reserve*tail/(reserve+tail+1e-8)

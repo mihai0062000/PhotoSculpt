@@ -8,7 +8,7 @@ clear three-quarter views from a similar age. A blurred profile may be skipped.
 Check the counts under the preview. Remove a misplaced mark and add it again.
 Changing the main image clears all references. Switching tabs resets the preview and crop.
 
-Start at 12 mm of relief. Compare at the same width, lighting and RGB strength.
+Start at 18 mm of relief. Compare at the same width, lighting and RGB strength.
 Face volume zero gives the underlying Global surface. With volume enabled,
 reference influence zero keeps only the main landmark lift. These changes, rotation,
 crop, PNG and closed STL reuse the session. A new selection requires Calculate depth.
@@ -39,3 +39,16 @@ compositing reduced them. No physical print or metric accuracy test yet.
 Model sources are https://github.com/DepthAnything/Depth-Anything-V2 and
 https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker .
 install_face.py verifies the pinned asset during image build. No weights in Git.
+
+## Release checkpoints
+
+1. Stronger relief. The browser now starts multi-photo at 18 mm and face volume
+1.25 (range 0–2). The previous preset was 12 mm and 0.84. A smooth knee uses
+the last quarter of available headroom to preserve slopes near protruding noses.
+A wider blur near the mask boundary limits the forehead seam while the central
+field keeps a shorter smoothing radius. Single photo and Mac are unchanged.
+Re-ran Small 518 on CPU, two people, four and five accepted references.
+No physical print yet. Multi-photo uses Global. Individual remains separate.
+
+Next checkpoints are a signed reference overlay and printable busts. Keep each
+on its own PR. Do not generate facial pixels or use diffusion to fill facial shape.

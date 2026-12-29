@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
 const personDefaults={gain:.6,offset:0,anchor:null};
-const defaults={volume:.84,influence:.75,pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
+const defaults={volume:1.25,influence:.75,pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
 const cfg={...defaults,people:[]};
 let im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
 const msg=s=>$('msg').textContent=s;
@@ -579,7 +579,7 @@ function workspace(next){
  if(next){
   previous=Object.fromEntries(fields.map(k=>[k,$(k).value]));
   $('mode').value='photo';$('network').value='small';$('pipeline').value='global';
-  $('relief').value=12;
+  $('relief').value=18;
  }else for(const k of fields)$(k).value=previous[k];
  for(const k of ['mode','pipeline','network'])$(k).disabled=multi;
  $('mapTools').hidden=$('mode').value!=='map';$('resGroup').hidden=!$('mapTools').hidden;
@@ -595,7 +595,7 @@ function workspace(next){
 }
 $('singleTab').onclick=()=>workspace(false);
 $('multiTab').onclick=()=>workspace(true);
-range('faceControls',cfg,'volume','Face volume',0,1,.01);
+range('faceControls',cfg,'volume','Face volume',0,2,.01);
 range('faceControls',cfg,'influence','Reference influence',0,1,.01);
 
 $('pipeline').onchange=modeChange;modeChange()

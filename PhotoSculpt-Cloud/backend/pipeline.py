@@ -23,7 +23,7 @@ class Subject(Config):
     mark:tuple[Unit,Unit]
     refs:list[Reference]=Field(min_length=1,max_length=6)
 class Settings(Config):
-    volume:Unit=.84
+    volume:float=Field(1.25,ge=0,le=2)
     influence:Unit=.75
     people:list[Layer]=Field(max_length=12)
     low:float=Field(2,ge=0,le=49)
