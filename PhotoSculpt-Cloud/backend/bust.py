@@ -1,118 +1,163 @@
-"""One closed portrait bust per selection, upright in millimetres."""
+"""One freestanding photo sculpture. Front samples come from the finished relief."""
 import numpy as np
-from scipy.interpolate import LinearNDInterpolator, PchipInterpolator
-from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
-from scipy.spatial import QhullError
+from PIL import Image
+from scipy import ndimage as ndi
 
 
-def unit(vector):
-    n = np.linalg.norm(vector)
-    if n < 1e-5:
-        raise ValueError("Use a clearer front-facing portrait.")
-    return vector/n
+def silhouette(raw, threshold, outlines, marks):
+    if outlines is None:
+        low, high = np.percentile(raw,[1,99.9])
+        if high-low < 1e-7:
+            raise ValueError("No depth separation. Try Individual outlines.")
+        mask = np.ones_like(raw,bool) if threshold==0 else raw >= low + threshold*(high-low)
+    else:
+        mask = outlines
+    # Keep one physically connected group. Never silently discard a marked face.
+    radius = max(1, round(min(mask.shape)*.005))
+    smooth = ndi.gaussian_filter(mask.astype('f'),radius*.93)>.5
+    smooth = ndi.binary_closing(np.pad(smooth,radius,mode='edge'),iterations=radius)[radius:-radius,radius:-radius]
+    labels,n = ndi.label(smooth)
+    if not n:
+        raise ValueError("No foreground. Lower the cutoff or adjust your crop.")
+    group = np.bincount(labels.ravel())[1:].argmax()+1
+    for x,y in marks:
+        if not (0<=x<raw.shape[1] and 0<=y<raw.shape[0] and labels[int(y),int(x)]==group):
+            raise ValueError("A marked face is outside the group. Lower the cutoff or reset crop.")
+    mask = labels==group
+    if mask.sum()<64:
+        raise ValueError("Group too small. Lower the cutoff.")
+    return mask,n>1
 
 
-def face_frame(p):
-    # Align temples and vertical axis in the estimated camera frame.
-    horizontal = unit(p[454]-p[234])
-    normal = unit(np.cross(horizontal,p[152]-p[10]))
-    down = np.cross(normal,horizontal)
-    if normal[2] < .73:
-        raise ValueError("Use a more frontal main photo for this bust.")
-    rotation = np.column_stack((horizontal,down,normal))
-    local = (p-(p[454]+p[234])/2) @ rotation
-    height = local[152,1]-local[10,1]
-    if height <= 1 or not .55 < np.ptp(local[:,0])/height < 1.22:
-        raise ValueError("Cannot fit the head. Try another primary view.")
-    return local,rotation,height
+def shell(cells, front, rear, step, height):
+    """Quads indexed by occupied pixels, paired sheets with a rounded rim."""
+    h,w=cells.shape
+    grid=np.arange((h+1)*(w+1),dtype=np.int32).reshape(h+1,w+1)
+    # Clockwise in image space is reversed on the upright front (-Y).
+    a=grid[:-1,:-1][cells]
+    b,c,d=a+1,a+w+2,a+w+1
+    top=np.vstack([np.column_stack((a,d,c)),np.column_stack((a,c,b))])
+    pad=np.pad(cells,1)
+    edges=[]
+    for start,end,adj in [(b,a,pad[:-2,1:-1]),(c,b,pad[1:-1,2:]),
+                          (d,c,pad[2:,1:-1]),(a,d,pad[1:-1,:-2])]:
+        exposed=~adj[cells]
+        edges.append(np.column_stack((start[exposed],end[exposed])))
+    i,j=np.vstack(edges).T
+    if len(np.unique(i))!=len(i):
+        raise ValueError("Pinched outline. Adjust the cutoff slightly.")
+    used=np.zeros(grid.size,bool)
+    used[top]=True
+    lookup=np.cumsum(used,dtype=np.int32)-1
+    count=int(used.sum())
+    top,i,j=lookup[top],lookup[i],lookup[j]
+    faces=np.vstack((top,top[:,::-1]+count,np.column_stack((j,i,i+count)),
+                     np.column_stack((j,i+count,j+count))))
+    z,x=np.divmod(np.flatnonzero(used),w+1)
+    coords=np.column_stack(((x-w/2)*step,(h-z)*step))
+    # Relax the outline along the rim and propagate its displacement inward.
+    # Check every projected triangle before accepting a step.
+    prev=np.empty(count,np.int32)
+    prev[j]=i
+    movable=z[i]<h-max(2,round(h*.055))
+    rim=i[movable]
+    others=j[movable]
+    lookup[~used]=-1
+    grid=lookup.reshape(h+1,w+1)
+    adjacent=np.pad(grid,1,constant_values=-1)
+    edges=np.stack([adjacent[z+1+dz,x+1+dx] for dz,dx in ((1,0),(-1,0),(0,1),(0,-1))])
+    inside=(edges.min(axis=0)>=0)
+    inside[i]=False
+    band=ndi.binary_dilation(~cells,iterations=7,border_value=1)
+    inner=np.flatnonzero(inside & np.pad(band,((0,1),(0,1)))[z,x])
+    old=coords.copy()
+    for _ in range(14):
+        coords[rim]=.5*coords[rim]+.25*(coords[prev[rim]]+coords[others])
+        coords[inner]=coords[edges[:,inner]].mean(axis=0)
+    def inverted():
+        u,v,t=coords[top].transpose(1,0,2)
+        return (v[:,0]-u[:,0])*(t[:,1]-u[:,1])-(v[:,1]-u[:,1])*(t[:,0]-u[:,0])<step**2*.08
+    for _ in range(8):
+        bad=inverted()
+        if not bad.any():
+            break
+        ids=top[bad].ravel()
+        coords[ids]=(coords[ids]+old[ids])*.5
+    else:
+        coords=old
+    coords[:,1]*=height/coords[:,1].max()
+    def sheet(field):
+        depth=ndi.map_coordinates(field,[z-.5,x-.5],order=1,mode='nearest')
+        for _ in range(14):
+            depth[rim]=.5*depth[rim]+.25*(depth[prev[rim]]+depth[others])
+        return np.column_stack((coords[:,0],depth,coords[:,1]))
+    first,last=sheet(front),sheet(rear)
+    # Narrow the side strip and round its transition to both sheets. The
+    # interior stays fixed, and the same positive weights preserve thickness.
+    midpoint=(first[rim,1]+last[rim,1])/2
+    first[rim,1],last[rim,1]=midpoint-.83,midpoint+.83
+    band=ndi.binary_dilation(~cells,iterations=5,border_value=1)
+    zone=np.flatnonzero(inside & np.pad(band,((0,1),(0,1)))[z,x] & (z<h-round(h*.06)))
+    for layer in (first,last):
+        for _ in range(10):
+            layer[zone,1]=layer[edges[:,zone],1].mean(axis=0)
+    vertices=np.vstack((first,last))
+    vertices[:,1]-=.5*(vertices[:,1].min()+vertices[:,1].max())
+    return vertices.astype('<f4'),faces.astype('<i4')
 
 
-def portrait_field(record, texture, influence, amount, height, scene):
-    p,delta = record
-    local,rotation,span = face_frame(p)
-    # The primary landmarks define the face. Only depth is adjusted by other views.
-    scale = .465/span
-    px = local[:,0]*scale
-    pz = .395+(local[152,1]-local[:,1])*scale
-    depth = (.221-(local[:,2]-local[168,2])*scale*.84
-             - influence*delta*np.linalg.norm(p[454]-p[234])*scale*rotation[2,2])
-    n = 400
-    zz,xx = np.mgrid[.36:.90:complex(n),-.26:.26:complex(n)]
-    try:
-        field = LinearNDInterpolator(np.c_[pz,px],np.c_[depth,p[:,:2]])(zz,xx)
-    except QhullError:
-        raise ValueError("Unstable face fit. Try another photo.") from None
-    valid = np.isfinite(field[...,0])
-    d,u,v = np.nan_to_num(field).transpose(2,0,1)
-    # Smooth triangulation facets before restoring registered image detail.
-    d = gaussian_filter(d,4.1)/np.maximum(gaussian_filter(valid.astype(float),4.1),1e-8)
-    if scene is not None:
-        # Keep small depth variations in the primary camera frame, avoiding
-        # low-frequency pose and perspective already supplied by the mesh.
-        sample = map_coordinates(scene,[v,u],order=1,mode="nearest")
-        def lowpass(sigma):
-            return gaussian_filter(sample*valid,sigma)/np.maximum(
-                gaussian_filter(valid.astype(float),sigma),1e-8)
-        spread = np.ptp(np.percentile(sample[valid],[5,95]))
-        d += .0055*np.tanh((lowpass(3)-lowpass(15))/max(.035*spread,1e-6))
-    if texture is not None and amount:
-        detail = map_coordinates(texture,[v,u],order=1,mode="nearest")
-        d += amount/height*gaussian_filter(detail,1.1)
-    distance = distance_transform_edt(np.pad(valid,1))[1:-1,1:-1]
-    weight = gaussian_filter(np.clip(distance/46,0,1),9)
-    d = d[tuple(distance_transform_edt(~valid,return_distances=False,return_indices=True))]
-    return d,weight
-
-
-def build(record, texture, influence, amount, height, preview=False, scene=None, hair=False):
-    d,weight = portrait_field(record,texture,influence,amount,height,scene)
-    # Each ring is a pair of graphs over X. Back and front never cross.
-    # Columns: elevation, half width, forward radius, rear radius.
-    profile = np.array([
-        [0,.342,.198,.198],[.009,.35,.204,.204],[.047,.35,.204,.204],
-        [.057,.33,.193,.193],[.068,.314,.181,.181],[.107,.354,.193,.19],
-        [.152,.387,.18,.174],[.197,.366,.154,.156],[.25,.25,.123,.14],
-        [.298,.146,.094,.134],[.34,.126,.092,.14],[.374,.122,.106,.147],
-        [.396,.126,.185,.155],[.422,.144,.211,.164],[.49,.18,.213,.19],
-        [.59,.204,.216,.233],[.688,.206,.216,.263],[.775,.21,.211,.263],
-        [.86,.202,.208,.242],[.924,.17,.176,.202],[.965,.119,.118,.145],
-        [.989,.071,.072,.089],[.999,.022,.021,.028]])
-    rows,cols = (288,288) if preview else (480,480)
-    t = np.linspace(0,.999,rows)
-    rx,front,back = PchipInterpolator(profile[:,0],profile[:,1:])(t).T
-    # More angular samples on the face. Traverse counterclockwise from the nose.
-    theta = np.linspace(-np.pi,np.pi,cols,endpoint=False)
-    theta -= .36*np.sin(theta)
-    cs = np.cos(theta)
-    x = rx[:,None]*np.sin(theta)
-    z = np.broadcast_to(t[:,None],x.shape)
-    y = -np.where(cs>=0,front[:,None],back[:,None])*cs
-    coords = [(z-.36)/.54*(len(d)-1),(x+.26)/.52*(len(d)-1)]
-    a = map_coordinates(weight,coords,order=1)*np.clip((cs-.18)/.42,0,1)
-    target = np.clip(map_coordinates(d,coords,order=1),.01,.36)
-    y = y*(1-a)-target*a
-    # Stylized pinnae and taper behind the jaw. Displace laterally only
-    # around the sides, leaving all fitted facial coordinates alone.
-    ear = ((z-.601)/.096)**2 + ((y+.018+(z-.60)*.15)/.052)**2
-    rim = np.clip(1-ear,0,1)
-    x += np.sign(x)*(.072*rim**1.5 - .051*rim**3)
-
-    if hair:
-        # Optional stylized swept hair, never used in the fitted facial field.
-        line = .68+.165*cs+.016*np.sin(3*theta)
-        blend = np.clip((z-line)/.045,0,1)
-        locks = .5+.5*np.cos(26*theta-20*z+1.6*np.sin(theta*5))
-        cap = blend**2*(3-2*blend)*np.clip((1-z)/.08,0,1)
-        cap *= 1-np.clip(a*4,0,1)
-        thickness = cap*(.013+.009*locks+.012*np.maximum(0,cs))
-        x += thickness*np.sin(theta)
-        y -= thickness*cs
-    v = np.stack((x,y,z),axis=-1).reshape(-1,3)
-    ids = np.arange(len(v),dtype=np.int32).reshape(rows,cols)
-    i = ids[:-1].ravel()
-    j = np.roll(ids[:-1],-1,axis=1).ravel()
-    triangles = [np.column_stack((i,j,i+cols)),np.column_stack((j,j+cols,i+cols))]
-    for rim,k in [(ids[0,::-1],len(v)),(ids[-1],len(v)+1)]:
-        triangles.append(np.column_stack((rim,np.roll(rim,-1),np.full(cols,k,np.int32))))
-    v = np.vstack((v,[[0,0,0],[0,0,1]]))
-    return (v*height).astype('<f4'),np.vstack(triangles).astype('<i4')
+def build(relief, raw, height, amplitude, cutoff, preview, outlines=None, marks=()):
+    mask,discarded=silhouette(raw,cutoff,outlines,marks)
+    ys,xs=ndi.find_objects(mask.astype('uint8'))[0]
+    mask=mask[ys,xs]
+    field=relief[ys,xs]
+    h,w=mask.shape
+    if min(h,w)<8 or w/h>3:
+        raise ValueError("Crop closer to the group before creating the statuette.")
+    factor=min((380 if preview else 600)/max(w,h),1)
+    size=tuple(max(8,round(k*factor)) for k in (w,h))
+    # Extend foreground depth outside the cut before antialiasing.
+    field=field[tuple(ndi.distance_transform_edt(~mask,return_distances=False,return_indices=True))]
+    field=np.asarray(Image.fromarray(field.astype('f')).resize(size,Image.Resampling.BILINEAR))
+    mask=np.asarray(Image.fromarray(mask.astype('uint8')*255).resize(size,Image.Resampling.BILINEAR))>=128
+    # Remove diagonal-only contacts and sub-pixel holes at the sampled scale.
+    mask=ndi.binary_closing(np.pad(mask,1,mode='edge'),structure=np.ones((3,3)))[1:-1,1:-1]
+    a,b,c,d=mask[:-1,:-1],mask[:-1,1:],mask[1:,:-1],mask[1:,1:]
+    pinch=(a==d)&(b==c)&(a!=b)
+    a[pinch]=b[pinch]=c[pinch]=d[pinch]=True
+    if ndi.label(mask)[1]!=1:
+        raise ValueError("Disconnected silhouette. Lower cutoff or use overlapping outlines.")
+    h,w=mask.shape
+    pedestal=max(3,round(.055*h))
+    step=height/(h+pedestal)
+    # Distance to side and upper boundaries gives rounded shoulders and head backs.
+    # Extend through the base so the torso flows into the foot.
+    reach=max(4,min(h,w)*.175)
+    ext=int(np.ceil(reach))+1
+    padded=np.pad(mask,((0,ext),(0,0)),mode="edge")
+    distance=ndi.distance_transform_edt(np.pad(padded,1))[1:h+1,1:-1]
+    # Two radii keep the visible hair and the rounded back independent.
+    near=np.clip((distance-.7)/(.41*reach),0,1)
+    roll=np.sqrt(near*(2-near))
+    far=np.clip((distance-.7)/reach,0,1)
+    bulge=np.sqrt(far*(2-far))
+    # Taper into a narrow seam at the silhouette, excluding facial interiors.
+    joint=-.04*amplitude
+    front=joint*(1-roll)-amplitude*field*roll
+    rear=joint*(1-bulge)+height*.28*bulge
+    def blend(a,weight,sigma):
+        smooth=ndi.gaussian_filter(a,sigma)
+        return a*(1-weight)+smooth*weight
+    front=blend(front,(1-near)**2,max(.85,reach*.055))
+    rear=blend(rear,np.ones_like(rear),max(1,reach*.15))
+    rear=np.maximum(rear,front+1.6)
+    # Span the full silhouette with a flat, integral foot.
+    front=np.pad(front,((0,pedestal),(0,0)),mode='edge')
+    rear=np.pad(rear,((0,pedestal),(0,0)),mode='edge')
+    mask=np.pad(mask,((0,pedestal),(0,0)),constant_values=True)
+    foot=np.linspace(0,1,pedestal)
+    bevel=1-.09*np.clip(1-4*foot,0,1)
+    front[h:]=min(-height*.10,float(front[:h].min())-step)*bevel[:,None]
+    rear[h:]=height*.285*bevel[:,None]
+    vertices,faces=shell(mask,front,rear,step,height)
+    return vertices,faces,discarded

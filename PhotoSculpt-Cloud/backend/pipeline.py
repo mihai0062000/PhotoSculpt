@@ -52,8 +52,7 @@ class Job(Config):
     contours:list[Annotated[list[tuple[Unit,Unit]],Field(min_length=3,max_length=2000)]]=Field(default_factory=list,max_length=12)
     subjects:list[Subject]=Field(default_factory=list,max_length=4)
     settings:Settings
-    bust_hair:bool=False
-    bust_person:int=Field(0,ge=0,le=3)
+    group_cut:Unit=.30
     bust_height:float=Field(110,ge=50,le=240)
     width:float=Field(160,ge=10,le=500)
     base:float=Field(2,ge=.5,le=20)
@@ -123,18 +122,6 @@ def reference_overlay(delta):
 
 
 def render(j,state):
-    if j.action in ("bust","bust_preview"):
-        from bust import build
-        people = state.get("portraits",[])
-        if j.bust_person >= len(people):
-            raise ValueError("Recalculate multi-photo depth for this person.")
-        v,f = build(people[j.bust_person],state["tex"],j.settings.influence,
-                    j.settings.amount,j.bust_height,j.action=="bust_preview",
-                    scene=state["layers"][0][1],hair=j.bust_hair)
-        if j.action=="bust":
-            return Response(binary(v,f),media_type="model/stl")
-        return dict(vertices=base64.b64encode(v.tobytes()).decode(),
-                    triangles=base64.b64encode(f.tobytes()).decode())
     state["prepared"]={}
     if j.settings.pipeline=='global':
         z,notes=scene(state['layers'][:1],j.settings)
@@ -170,12 +157,30 @@ def render(j,state):
         h,w=full_shape
         if not (0<=left<=right-2 and right<=w and 0<=top<=bottom-2 and bottom<=h):
             raise ValueError("Crop must keep at least two pixels on each axis within the relief.")
-        if j.action not in ("png","stl"):
+        if j.action=="preview":
             overview=Image.fromarray(illuminate(z,j.width,j.relief))
             overview.thumbnail((1550,1550))
             full_lit=base64.b64encode(encode(overview)).decode()
         z=z[top:bottom,left:right]
         ratio=z.shape[0]/z.shape[1]
+    if j.action in ("bust","bust_preview"):
+        from bust import build
+        raw=state["layers"][0][1]
+        outlines=None
+        if j.settings.pipeline!="global":
+            outlines=np.zeros_like(raw,bool)
+            for (x,y,r,b),_,mask in state["layers"][1:]:
+                outlines[y:b,x:r] |= mask
+        left,top,right,bottom=j.crop_box or (0,0,raw.shape[1],raw.shape[0])
+        box=np.s_[top:bottom,left:right]
+        marks=[(p[1,0]-left,p[1,1]-top) for p,_ in state.get("portraits",[])]
+        v,f,discarded=build(z,raw[box],j.bust_height,j.relief,j.group_cut,
+                            j.action=="bust_preview",None if outlines is None else outlines[box],marks)
+        if j.action=="bust":
+            return Response(binary(v,f),media_type="model/stl")
+        return dict(vertices=base64.b64encode(v.tobytes()).decode(),
+                    triangles=base64.b64encode(f.tobytes()).decode(),
+                    width=float(np.ptp(v[:,0])),depth=float(np.ptp(v[:,1])),discarded=discarded)
     if j.action=='png':
         return Response(encode(Image.fromarray(np.rint(z*65535).astype('uint16'))),media_type='image/png')
     if j.action=='stl':

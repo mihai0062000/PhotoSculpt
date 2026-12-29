@@ -614,30 +614,45 @@ is independent of crop. It is not a detection confidence map, nor a claim that
 the camera measured these features. Slider changes reuse cached geometry.
 PNG and STL never contain overlay colors.
 
-3. Statuette beta. Calculate Multi-photo relief with a frontal main photo, then
-open Statuette. Choose the numbered person, height (50–240 mm, default 110)
-and optional stylized hair. Drag to rotate and export an upright STL. Repeat for
-other subjects. This is a separate bust per subject, not a reconstruction of
-their bodies or the group pose. Check the chin, shoulders and plinth in the
-slicer for overhangs. Hair, ears, skull, neck, shoulders and base are procedural.
+3. Historical individual busts (PR #11). The wearer found the template
+faces unrecognizable and wanted the group pose. This path was retired.
+The implementation is available in Git history.
 
-The existing session now includes primary landmarks and the bounded displacement
-vector per subject. bust.py aligns a local face frame using the temples, upper
-forehead and chin. It projects primary geometry and registered primary depth
-detail plus optional RGB engraving onto a parametric head. Only the depth axis
-gets the fitted reference correction. No diffusion, swapping or generated facial
-imagery. Geometry remains an estimate, especially around the jaw, eyes and teeth.
-Influence and RGB amount affect the bust. The flat relief settings do not.
-bust_preview returns a 288 by 288 ring mesh to the software renderer. bust uses
-480 by 480 rings and exports 460800 triangles. These calls reuse the session
-and do not start a GPU. Old sessions must recalculate. No raw photos are added
-to Git or saved in session metadata. Treat derived face geometry as sensitive.
+4. **Group statuette** replaces the person picker. Recalculate depth, set
+the desired relief in mm, crop if needed, then select Statuette. Turn the
+model to inspect hands, hair and the top of the shoulders. Set height
+including the flat foot. XY follows the cropped foreground aspect ratio.
+The relief amplitude stays in mm. Global and Multi-photo use Foreground
+cutoff on the original depth to isolate the largest connected component.
+At zero the entire frame remains. With Individual or Classic the union of
+contours supplies the mask. Touch or overlap the outlines to connect
+the subjects. For isolated parts, change the mask before export. The
+algorithm cannot infer hidden fingers or restore people cut off by the frame.
 
-Resume here: evaluate the two trial busts printed in matte PLA. Prioritize
-likeness over more texture. Check the jaw transition, forehead and pose errors
-on three-quarter subjects. Do not assume anatomical accuracy or production
-readiness from the closed topology checks. Future work could fit a head outline
-from the actual silhouette and offer independent per-subject hair profiles.
+### Implementation and evidence
+
+Keep the existing bust and bust_preview request names. Both consume the
+same computed field as PNG and STL after reference adjustment, engraving
+and crop. No new model, second face fitting, diffusion or facial warping.
+The front is resampled at the mesh resolution, with a roll near the cut.
+The rear uses a distance-based profile. The two sheets share a boundary
+strip and integrated plinth. The result is a freestanding high relief,
+not an anatomical 360-degree reconstruction. The preview uses at most
+380 pixels along the long edge and the printable mesh up to 600. Their
+silhouettes can differ slightly at small features. Check the STL in a
+slicer for overhangs. No physical print has been tested.
+
+The local two-person Small 518 trial reused the previous session with
+18 mm relief, volume 1.25, 0.75 influence, 0.29 mm RGB, cutoff 0.30,
+110 mm overall height. One connected watertight mesh, consistent winding
+and positive volume. Mobile preview and download tested against local
+render calls. No private photos in Git. Future work should improve the
+rear contour and side transitions without changing the visible face field.
+
+Research considered https://github.com/facebookresearch/sam-3d-body
+for articulated bodies and hands, and https://github.com/microsoft/MoGe
+for monocular geometry. Neither was run. The current approach directly
+preserves the photo composition, including the visible hand on a shoulder.
 
 ---
 
