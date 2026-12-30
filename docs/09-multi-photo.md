@@ -107,3 +107,38 @@ Classic and Multi-photo. A session must survive changes of influence, crop,
 group preview and STL export without changing its original 16-bit PNG. Run it
 through the standard CI discovery command. Do not refresh reference values just
 to make a failure pass. Review the intended geometry change first.
+
+6. **3D figures beta** is separate from **Group relief** (formerly Statuette).
+The latter keeps its original actions, defaults and silhouette logic. Use the
+cloud Multi-photo tab with exactly two frontal faces and one or more references
+each. Calculate, then select 3D figures. The standing and waist-up poses share
+a plinth. Left and right refer to the main image, regardless of tap order.
+Choose the embracing arm, stylized hair, total height and right body scale.
+100% starts from the main photo's chin alignment. Try 84% for a shorter figure
+on the right. Crop is ignored. Relief and reference settings still affect faces.
+
+The CPU uses figures.py and manifold3d for solid unions. The fit samples the
+final height field at the primary photo's facial coordinates. Landmark depth
+sets the broad profile. Facial detail, RGB and bounded reference influence come
+from the same render path as the relief before crop. No diffusion is used.
+The rest is a procedural paired pose with clothing, feet and hands. Hair is
+optional and generic. This is not body scanning, pose estimation or a faithful
+reconstruction of hidden anatomy. A new job is unnecessary for pose changes.
+
+The API actions are figures_preview (indexed mesh) and figures (binary STL).
+Both require a session with exactly two landmark records. The UI shares the
+renderer with Group relief but keeps separate heights. The two-person trial
+used 160 mm overall height, left arm over right shoulder, hair on, 18 mm
+relief, volume 1.25, reference strength .75 and .29 mm engraving. The standing
+sample used 84%, the waist-up sample 100%. Both STLs passed connectedness,
+winding and watertight checks. Arms, hands and plinth create through holes, so
+Euler characteristic 2 is not a valid general invariant. No physical print yet.
+
+Tests run through discovery in the existing workflow. test_figures.py checks a
+synthetic pair, response to a local patch of relief, foot height, directed edges,
+leg separation, input validation and unchanged PNGs. test_browser.py runs the
+actual editor in Chrome at 390 and 1280 px with synthetic files and mocked
+responses. It checks picking references, map display, figure download, group
+height and return to the original relief. Install tests/requirements.txt and set
+CHROME_BIN if Chrome is outside PATH. CI must have Chrome. Browser results do
+not establish likeness. Keep private evaluation photos and outputs out of Git.

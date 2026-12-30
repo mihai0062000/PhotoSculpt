@@ -40,7 +40,7 @@ class Settings(Config):
     detail:float=Field(0,ge=0,le=2)
     feather:float=Field(8,ge=0,le=100)
 class Job(Config):
-    action:Literal['infer','preview','png','stl','status','bust','bust_preview']
+    action:Literal['infer','preview','png','stl','status','bust','bust_preview','figures','figures_preview']
     token:str=Field('',max_length=64)
     rgb:str=Field('',max_length=32000000)
     crop_box:tuple[int,int,int,int]|None=None
@@ -52,6 +52,10 @@ class Job(Config):
     contours:list[Annotated[list[tuple[Unit,Unit]],Field(min_length=3,max_length=2000)]]=Field(default_factory=list,max_length=12)
     subjects:list[Subject]=Field(default_factory=list,max_length=4)
     settings:Settings
+    figure_pose:Literal["standing","torso"]="standing"
+    figure_arm:Literal["left","right"]="left"
+    figure_ratio:float=Field(1,ge=.78,le=1.1)
+    figure_hair:bool=True
     group_cut:Unit=.30
     bust_height:float=Field(110,ge=50,le=240)
     width:float=Field(160,ge=10,le=500)
@@ -143,6 +147,16 @@ def render(j,state):
     if j.settings.amount:
         if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
         else: z=engrave(z,state['tex'],j.settings.amount,j.relief)
+    if j.action in ("figures","figures_preview"):
+        from figures import build
+        v,f=build(state.get("portraits",[]),z,j.bust_height,
+                  preview=j.action=="figures_preview",full=j.figure_pose=="standing",
+                  hair=j.figure_hair,arm=j.figure_arm,right_ratio=j.figure_ratio)
+        if j.action=="figures":
+            return Response(binary(v,f),media_type="model/stl")
+        return dict(vertices=base64.b64encode(v.tobytes()).decode(),
+                    triangles=base64.b64encode(f.tobytes()).decode(),
+                    width=float(np.ptp(v[:,0])),depth=float(np.ptp(v[:,1])))
     overlay = None
     if baseline is not None:
         if j.settings.amount and state["tex"] is not None:
