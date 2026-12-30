@@ -1,6 +1,11 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ figures:"Make a freestanding pair using two marked faces. The pose below the face is a sculpted approximation.",
+ figurePose:"Standing pair adds legs and shoes. Waist up brings both faces closer at the same print height.",
+ figureArm:"Choose which person reaches behind the other, as seen in the main photo.",
+ figureHair:"Toggle a stylized hairstyle. It is not inferred from the photograph.",
+ figureRatio:"Shorten or lengthen the right body while keeping the projected face size. Try 84% for a shorter figure.",
  bust:"Make a single freestanding group from the current relief. Use Individual contours for a manual cutout.",
  groupCut:"Depth cutoff for the connected foreground. Zero keeps the full frame. Background and distant hands may share similar depths.",
  bustHeight:"Overall height in millimetres including the base. Relief depth stays in millimetres.",

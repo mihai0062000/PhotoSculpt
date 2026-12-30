@@ -247,6 +247,7 @@ function paint(){
  syncDraw();cropControls();
  $('changes').hidden=!overlay;
  $('bust').hidden=!preview;
+ $('figures').hidden=!overlay||subjects.length!==2;
  $('legend').hidden=view!=='changes'||!!cropDraft;
  if(view==='changes'&&overlay&&!cropDraft){
   $('orbitBar').hidden=true;
@@ -613,13 +614,17 @@ $('pipeline').onchange=modeChange;modeChange()
 
 // One group uses the same relief settings and crop as the active session.
 const bustDialog=$('bustDialog'), sculpture=$('sculpture');
-let statue=null, bustRequest=0;
+let statue=null, bustRequest=0, figuresMode=false;
+const heights=[110,160];
 function drawStatue(){
  if(!statue||!bustDialog.open)return;
  const span=statue.span;
  ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0);
 }
 function bustInputs(){
+ if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
+  figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
+  figure_ratio:+$('figureRatio').value/100,figure_hair:$('figureHair').checked};
  return {token,settings:cfg,crop_box:cropBox,relief:+$('relief').value,group_cut:+$('groupCut').value,bust_height:+$('bustHeight').value};
 }
 async function requestBust(download=false){
@@ -633,16 +638,17 @@ async function requestBust(download=false){
  if(!$('bustHeight').checkValidity())return message.textContent='Choose a height from 50 to 240 mm.';
  message.textContent=download?'Building closed STL…':'Building group…';
  try{
-  const response=await sendJob({...args,action:download?'bust':'bust_preview'});
+  const kind=figuresMode?'figures':'bust';
+  const response=await sendJob({...args,action:kind+(download?'':'_preview')});
   if(download){
    const blob=await response.blob();if(key!==bustRequest)return;
    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-   a.download='PhotoSculpt-group-'+args.bust_height+'mm.stl';
+   a.download='PhotoSculpt-'+(args.figure_pose||'group')+'-'+args.bust_height+'mm.stl';
    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    message.textContent='STL ready. Check chin and shoulder supports in your slicer.';
   }else{
    const data=await response.json();if(key!==bustRequest)return;
-   statue={mesh:ReliefView.portrait(data,args.bust_height),span:Math.hypot(data.width,args.bust_height,data.depth)*1.02};
+   statue={mesh:ReliefView.portrait(data,args.bust_height),span:figuresMode?Math.max(args.bust_height,Math.hypot(data.width,data.depth))*1.09:Math.hypot(data.width,args.bust_height,data.depth)*1.02};
    drawStatue();
    message.textContent=[data.width,data.depth,args.bust_height].map(n=>n.toFixed(1)).join(' × ')+' mm · Drag to rotate.'+
     (data.discarded?' Separate regions were removed. Check all subjects.':'');
@@ -650,17 +656,30 @@ async function requestBust(download=false){
  }catch(e){if(key===bustRequest)message.textContent=e.message}
  finally{if(key===bustRequest)$('saveBust').disabled=!statue}
 }
-$('bust').onclick=()=>{
+$('bust').onclick=()=>openModel(false);
+$('figures').onclick=()=>openModel(true);
+function openModel(pair){
  if(!token||!preview||busy||tool)return msg('Finish calculating the relief first.');
- $('cutControls').hidden=cfg.pipeline!=='global';
+ figuresMode=pair;
+ $('bustTitle').textContent=pair?'3D figures · Beta':'Group relief';
+ $('groupIntro').hidden=pair;
+ $('figureControls').hidden=!pair;
+ $('cutControls').hidden=pair||cfg.pipeline!=='global';
+ $('bustHeight').value=heights[+pair];
+ $('saveBust').textContent=pair?'Export figures STL':'Export group STL';
  bustDialog.showModal();requestBust();
 };
 function bustChanged(){
+ if(bustDialog.open&&$('bustHeight').checkValidity())heights[+figuresMode]=+$('bustHeight').value;
+ $('ratioValue').textContent=$('figureRatio').value+'%';
+ $('ratioReset').disabled=+$('figureRatio').value===100;
  bustRequest++;$('saveBust').disabled=true;
  $('groupValue').textContent=(+$('groupCut').value).toFixed(2);
  $('groupReset').disabled=+$('groupCut').value===.30;
 }
-$('groupCut').oninput=$('bustHeight').oninput=bustChanged;
+$('ratioReset').onclick=()=>{$('figureRatio').value=100;bustChanged();requestBust()};
+for(const k of ['figurePose','figureArm','figureHair','figureRatio'])$(k).onchange=()=>requestBust();
+$('figureRatio').oninput=$('groupCut').oninput=$('bustHeight').oninput=bustChanged;
 $('groupCut').onchange=$('bustHeight').onchange=()=>requestBust();
 $('groupReset').onclick=()=>{$('groupCut').value=.30;bustChanged();requestBust()};
 bustChanged();
