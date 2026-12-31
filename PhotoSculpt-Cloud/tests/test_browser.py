@@ -74,6 +74,13 @@ class Editor(unittest.TestCase):
         page.wait_for_selector('#saveBust:enabled')
         self.assertFalse(page.is_visible('#bustHeight'))
         self.assertEqual(calls[-1].action,'sculpture_preview')
+        self.assertEqual(calls[-1].anatomy,.8)
+        page.locator('#anatomy').press('Home')
+        page.wait_for_selector('#saveBust:enabled')
+        self.assertEqual(calls[-1].anatomy,0)
+        page.click('#anatomyReset')
+        page.wait_for_selector('#saveBust:enabled')
+        self.assertEqual(calls[-1].anatomy,.8)
         page.locator('#rearScale').press('ArrowLeft')
         page.wait_for_selector('#saveBust:enabled')
         with page.expect_download() as downloaded:

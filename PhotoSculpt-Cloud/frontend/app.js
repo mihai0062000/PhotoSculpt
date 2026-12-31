@@ -624,7 +624,7 @@ function drawStatue(){
 }
 function bustInputs(){
  if(photoMode)return {token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
-  relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,rear_scale:+$('rearScale').value/100};
+  relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,anatomy:overlay?+$('anatomy').value/100:0,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
   figure_ratio:+$('figureRatio').value/100,figure_hair:$('figureHair').checked};
@@ -669,6 +669,8 @@ function openModel(pair,photo=false){
  photoMode=photo;
  $('modelHeight').hidden=photo;
  $('rearControls').hidden=!photo;
+ $('faceControls').hidden=!overlay;
+ $('faceHint').hidden=!!overlay;
  $('bustTitle').textContent=photo?'Photo sculpture':pair?'Stylized pair · Beta':'Group relief';
  $('groupIntro').hidden=pair||photo;
  $('figureControls').hidden=!pair;
@@ -682,11 +684,16 @@ function bustChanged(){
  $('ratioValue').textContent=$('figureRatio').value+'%';
  $('ratioReset').disabled=+$('figureRatio').value===100;
  bustRequest++;$('saveBust').disabled=true;
+ $('anatomyValue').textContent=$('anatomy').value+'%';
+ $('anatomyReset').disabled=+$('anatomy').value===80;
  $('rearValue').textContent=$('rearScale').value+'%';
  $('rearReset').disabled=+$('rearScale').value===100;
  $('groupValue').textContent=(+$('groupCut').value).toFixed(2);
  $('groupReset').disabled=+$('groupCut').value===.30;
 }
+$('anatomy').oninput=bustChanged;
+$('anatomy').onchange=()=>requestBust();
+$('anatomyReset').onclick=()=>{$('anatomy').value=80;bustChanged();requestBust()};
 $('rearScale').oninput=bustChanged;
 $('rearScale').onchange=()=>requestBust();
 $('rearReset').onclick=()=>{$('rearScale').value=100;bustChanged();requestBust()};

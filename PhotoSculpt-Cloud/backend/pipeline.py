@@ -56,6 +56,7 @@ class Job(Config):
     figure_arm:Literal["left","right"]="left"
     figure_ratio:float=Field(1,ge=.78,le=1.1)
     figure_hair:bool=True
+    anatomy:Unit=.8
     rear_scale:float=Field(1,ge=.25,le=1.5)
     group_cut:Unit=.30
     bust_height:float=Field(110,ge=50,le=240)
