@@ -50,3 +50,26 @@ def hand_volume(rgb, marks, size, scale):
         lift = (.145*size*scale*rounded + local_detail(c,size)*.85)*np.clip(dist/(.018*size),0,1)
         result[area] = np.maximum(result[area],ndi.gaussian_filter(lift,max(.8,.008*size))*t*t*(3-2*t))
     return result
+
+
+def shadow_weight(rgb, face_width):
+    """Discount coherent light steps. Compact ridges have opposing gradients."""
+    c = np.asarray(rgb,dtype='f')
+    value = c @ np.array([.213,.715,.072],dtype='f')
+    lum = np.log(12+value)
+    unit = np.clip(face_width,.01,800)
+    sigma = max(1.2,.03*unit)
+    smooth = ndi.gaussian_filter(lum,max(.6,.006*unit))
+    dy,dx = np.gradient(smooth)
+    average = lambda a: ndi.gaussian_filter(a,sigma)
+    step = np.hypot(average(dx),average(dy))
+    coherence = step/(average(np.hypot(dx,dy))+1e-6)
+    # Changes in normalized colour can indicate a material boundary.
+    chroma = (c[...,0]-c[...,2])/(value+16)
+    cy,cx = np.gradient(average(chroma))
+    chroma_edge = np.hypot(cx,cy)*sigma
+    evidence = (np.clip((coherence-.32)/.5,0,1) *
+                np.clip((step*sigma-.025)/.1,0,1) *
+                np.clip(1.15-5*chroma_edge,.25,1))
+    risk = ndi.maximum_filter(evidence,size=max(3,round(sigma)))
+    return 1-.85*ndi.gaussian_filter(risk,max(.6,.3*sigma))

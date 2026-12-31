@@ -32,7 +32,7 @@ def posterior(x, y, cells, step, heads, scale):
     return 1.6 + scale*depth*np.sqrt(taper*(2-taper))
 
 
-def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence, color, definition):
+def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence, color, definition, guard):
     """Fit a smooth displacement to the difference between relief and face depth."""
     from scipy.interpolate import RBFInterpolator
     ny,nx = depth.shape
@@ -83,6 +83,8 @@ def facial_volume(depth, width, height, portraits, offset, pixel_scale, influenc
             from details import local_detail
             rgb = color[area].astype('f')
             residual = local_detail(rgb,size*(nx-1)/width)
+            if guard is not None:
+                residual *= guard[area]
             patch += definition*residual*fade(patch/(size*.21))*np.clip(size/48,.5,1.8)
         lift[area] = np.maximum(lift[area],patch)
     return lift
@@ -136,7 +138,7 @@ def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
         sheet[:,1] += strength*(values-sheet[:,1])
 
 
-def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None):
+def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=None):
     width, height = job.width, job.width*ratio
     pitch = job.pitch
     if job.action=='sculpture_preview':
@@ -200,7 +202,9 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None):
         added = hand_volume(color.astype('f'),marks,size,step)
         face[:,1] -= job.hand_strength*added.ravel()[used]
     if heads and job.anatomy:
-        lift = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0)
+        if guard is not None:
+            guard=np.asarray(Image.fromarray(guard).resize((nx,ny),Image.Resampling.BILINEAR))[::-1]
+        lift = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0,guard)
         face[:,1] -= job.anatomy*lift.ravel()[used]
         blend_rim(face,back,i,j,job.anatomy,width/(nx-1),height/(ny-1),front,lookup,used,nx)
     n = len(face)

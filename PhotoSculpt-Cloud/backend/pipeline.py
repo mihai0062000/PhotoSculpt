@@ -56,6 +56,7 @@ class Job(Config):
     figure_arm:Literal["left","right"]="left"
     figure_ratio:float=Field(1,ge=.78,le=1.1)
     figure_hair:bool=True
+    shadow_guard:bool=True
     join_nearby:bool=False
     definition:Unit=.7
     hand_marks:list[tuple[Unit,Unit]]=Field(default_factory=list,max_length=8)
@@ -150,9 +151,23 @@ def render(j,state):
             baseline=apply_faces(z,state["faces"],j.settings.volume,0)
         z=apply_faces(z,state["faces"],j.settings.volume,j.settings.influence)
         notes=notes+state["face_notes"]
+    source_rgb=weight=None
+    if j.action.startswith("sculpture") and j.rgb:
+        image=Image.open(io.BytesIO(base64.b64decode(j.rgb,validate=True)))
+        if image.format not in ("JPEG","PNG") or image.width*image.height>25000000:
+            raise ValueError("Invalid photo.")
+        image=ImageOps.exif_transpose(image).convert("RGB")
+        source_rgb=np.asarray(image.resize(z.shape[::-1]))
+        if (j.shadow_guard and j.definition and j.anatomy and
+                state.get("portraits") and min(z.shape)>1):
+            from details import shadow_weight
+            sizes=[np.linalg.norm(p[234]-p[454]) for p,_ in state["portraits"]]
+            weight=shadow_weight(source_rgb,np.median(sizes))
     if j.settings.amount:
         if state['tex'] is None: notes.append("No RGB image. Texture is disabled.")
-        else: z=engrave(z,state['tex'],j.settings.amount,j.relief)
+        else:
+            tex=state['tex'] if weight is None else state['tex']*weight
+            z=engrave(z,tex,j.settings.amount,j.relief)
     if j.action in ("figures","figures_preview"):
         from figures import build
         v,f=build(state.get("portraits",[]),z,j.bust_height,
@@ -195,15 +210,10 @@ def render(j,state):
         box=np.s_[top:bottom,left:right]
         if j.action.startswith("sculpture"):
             import sculpture
-            color=None
-            if j.rgb:
-                image=Image.open(io.BytesIO(base64.b64decode(j.rgb,validate=True)))
-                if image.format not in ("JPEG","PNG") or image.width*image.height>25000000:
-                    raise ValueError("Invalid photo.")
-                image=ImageOps.exif_transpose(image).convert("RGB")
-                color=np.asarray(image.resize(raw.shape[::-1]))[box]
+            color=None if source_rgb is None else source_rgb[box]
+            guard=None if weight is None else weight[box]
             v,f,discarded=sculpture.build(z,raw[box],j,ratio,None if outlines is None else outlines[box],
-                                          state.get("portraits",[]),left,top,color)
+                                          state.get("portraits",[]),left,top,color,guard)
             if j.action=="sculpture":
                 return Response(binary(v,f),media_type="model/stl")
             width,depth,height=map(float,np.ptp(v,axis=0))

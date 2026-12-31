@@ -621,7 +621,7 @@ const heights=[110,160];
 function drawStatue(){
  if(!statue||!bustDialog.open)return;
  const span=statue.span;
- ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0);
+ ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0,photoMode?$('inspectionLight').value:'studio');
 }
 let detailSource=null,detailRGB='';
 function sculpturePhoto(){
@@ -639,7 +639,7 @@ function sculpturePhoto(){
 }
 function bustInputs(){
  if(photoMode)return {rgb:overlay?sculpturePhoto():'',definition:+$('definition').value/100,
-  join_nearby:!!overlay&&$('joinNearby').checked,hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
+  shadow_guard:$('shadowGuard').checked,join_nearby:!!overlay&&$('joinNearby').checked,hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
   relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,anatomy:overlay?+$('anatomy').value/100:0,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
@@ -683,6 +683,7 @@ function openModel(pair,photo=false){
  if(!token||!preview||busy||tool)return msg('Finish calculating the relief first.');
  figuresMode=pair;
  photoMode=photo;
+ $('lightRow').hidden=!photo;
  $('modelHeight').hidden=photo;
  $('rearControls').hidden=!photo;
  $('faceControls').hidden=!overlay;
@@ -739,7 +740,8 @@ for(const id of ['definition','handStrength']){
  $(id).onchange=()=>requestBust();
  $(id+'Reset').onclick=()=>{$(id).value=$(id).defaultValue;bustChanged();requestBust()};
 }
-$('joinNearby').onchange=()=>requestBust();
+$('inspectionLight').onchange=drawStatue;
+$('shadowGuard').onchange=$('joinNearby').onchange=()=>requestBust();
 $('anatomy').oninput=bustChanged;
 $('anatomy').onchange=()=>requestBust();
 $('anatomyReset').onclick=()=>{$('anatomy').value=80;bustChanged();requestBust()};
