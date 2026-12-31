@@ -4,7 +4,45 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 
-def silhouette(raw, threshold, outlines, marks):
+def join_nearby(labels, marks, start_row):
+    """Connect only marked components along a narrow horizontal torso gap."""
+    h,w=labels.shape
+    groups=sorted(set(labels[int(y),int(x)] for x,y in marks))
+    if 0 in groups:
+        raise ValueError("A marked face is outside the foreground. Lower the cutoff.")
+    if len(groups)<2:
+        return labels
+    result=labels.copy()
+    # Restrict links to a continuous strip below the marked heads.
+    band=max(4,round(.055*min(w,h)))
+    limit=.08*w
+    while len(groups)>1:
+        best=None
+        for a in groups:
+            left=result==a
+            ends=w-np.argmax(left[:,::-1],axis=1)
+            for b in groups:
+                if a==b: continue
+                right=result==b
+                starts=np.argmax(right,axis=1)
+                gap=starts-ends
+                valid=left.any(1)&right.any(1)&(gap>0)&(gap<=limit)&(np.arange(h)>=start_row)
+                if h<band: continue
+                sums=np.convolve(np.where(valid,gap,np.inf),np.ones(band),'valid')
+                k=int(sums.argmin())
+                if np.isfinite(sums[k]) and (best is None or sums[k]<best[0]):
+                    best=sums[k],k,a,b,starts,ends
+        if best is None:
+            raise ValueError("No short connection below the faces. Try a lower cutoff.")
+        _,k,a,b,starts,ends=best
+        for y in range(k,k+band):
+            result[y,ends[y]:starts[y]]=a
+        result[result==b]=a
+        groups.remove(b)
+    return result
+
+
+def silhouette(raw, threshold, outlines, marks, join_below=None):
     if outlines is None:
         low, high = np.percentile(raw,[1,99.9])
         if high-low < 1e-7:
@@ -19,7 +57,12 @@ def silhouette(raw, threshold, outlines, marks):
     labels,n = ndi.label(smooth)
     if not n:
         raise ValueError("No foreground. Lower the cutoff or adjust your crop.")
-    group = np.bincount(labels.ravel())[1:].argmax()+1
+    if join_below is not None and marks:
+        labels=join_nearby(labels,marks,join_below)
+        group=labels[int(marks[0][1]),int(marks[0][0])]
+        n=len(np.unique(labels[labels>0]))
+    else:
+        group = np.bincount(labels.ravel())[1:].argmax()+1
     for x,y in marks:
         if not (0<=x<raw.shape[1] and 0<=y<raw.shape[0] and labels[int(y),int(x)]==group):
             raise ValueError("A marked face is outside the group. Lower the cutoff or reset crop.")

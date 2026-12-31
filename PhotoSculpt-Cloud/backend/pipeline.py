@@ -56,6 +56,7 @@ class Job(Config):
     figure_arm:Literal["left","right"]="left"
     figure_ratio:float=Field(1,ge=.78,le=1.1)
     figure_hair:bool=True
+    join_nearby:bool=False
     definition:Unit=.7
     hand_marks:list[tuple[Unit,Unit]]=Field(default_factory=list,max_length=8)
     hand_strength:Unit=.8

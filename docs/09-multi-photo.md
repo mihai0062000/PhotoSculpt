@@ -168,3 +168,7 @@ Open Lift visible hands and tap a visible finger or palm. Add another mark for a
 The editor resends the primary photo, capped at 1536 pixels on the long side, to the existing backend for each multi-photo sculpture request. The API uses it only during rendering. The source is not sent to MakerLab or a new inference service. The interactive multi-photo grid now uses up to 480 cells per axis. Compare exported meshes at identical pitch, rotation and lighting. Measure hand lift against an unmarked export and check that original relief, prior fit, bounding height and mesh closure are preserved.
 
 Research references include Bambu Lab Make My Statue for the overall portrait workflow and the hierarchical reconstruction concept in https://github.com/youngLBW/HRN. No internal MakerLab model is assumed. The implementation uses the existing landmarks, original depth and photo rather than weights from those systems.
+
+### Separated subjects
+
+Join nearby subjects is off by default. In Multi-photo it can bridge a horizontal gap up to 8% of the frame width between marked components below the lowest chin. It chooses the narrowest continuous band of about 5.5% of the short image dimension. The strip uses existing depth there and the estimated rear. It can require supports. No base or geometry outside the frame is added. A missing face, a gap too wide or a disconnected final grid still blocks the export.
