@@ -108,3 +108,15 @@ class PhotoSculpture(unittest.TestCase):
             # A thin dark ridge has gradients with opposite signs.
             line=np.where(abs(x-n//2)[...,None]<=1,85.,180.)*np.array([1,.8,.65])
             self.assertGreater(shadow_weight(line,n)[n//2,n//2],.55)
+
+    def test_torso_follows_offset_shoulders(self):
+        from torso import fit,torso_axis
+        y,x = np.mgrid[:120,:160].astype('f')
+        mask = (x>30)&(x<106)&(y>40)
+        center,_ = torso_axis(mask,x[0],y[:,0],84,44,32,[84])
+        self.assertLess(center,75)
+        front,back=fit(x,y,mask,[(84,14,44,32)],np.zeros_like(x),1)
+        for side in (front,back):
+            self.assertTrue(np.isfinite(side).all())
+            self.assertGreater(side[90,68],side[90,32])
+            self.assertGreater(side[45:90,80].min(),4)

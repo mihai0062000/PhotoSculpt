@@ -3,6 +3,7 @@
 const tips={
  photoModel:"Trim the background and build behind the finished relief. Multi-photo landmarks guide the head and shoulder shapes.",
  inspectionLight:"Rotate the light without changing geometry. Compare left and right for recessed details. This is a shading check, not a slicer simulation.",
+ contourFit:"Estimate neck direction from the silhouette below each chin, blend into the shoulders and soften the side seam. Active with face projection above zero.",
  shadowGuard:"Reduce photo contrast that looks like a directional shadow. Disable to compare. It can also mute real edges.",
  joinNearby:"Connect side-by-side people across small gaps below the chin. Off by default. The link adds material inside the frame.",
  definition:"Recover crease detail from the main photo and fit central landmarks more closely. Reduce if shadows become grooves. Requires face projection.",

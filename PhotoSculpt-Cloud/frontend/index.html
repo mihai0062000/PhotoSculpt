@@ -74,7 +74,9 @@
 <p id="groupIntro">One solid from the finished relief and crop. The front preserves visible faces, hands and clothing. The rounded back is approximate. Hidden parts are not reconstructed.</p>
 <div id="rearControls" hidden>
 <p>The crop sets the frame. The back is estimated. Check the chin and supports before printing.</p>
-<div id="faceControls">
+<div id="sculptureFaceControls">
+<label><input id="contourFit" type="checkbox" checked> Fit neck and shoulders</label>
+<small>Round the face outline and build the torso inside the crop. Turn off to compare the previous shape.</small>
 <div class="sliderRow"><label for="anatomy">Face projection <output id="anatomyValue">80%</output><input type="range" id="anatomy" min="0" max="100" step="5" value="80"></label><button id="anatomyReset" class="sliderReset">Default</button></div>
 <div class="sliderRow"><label for="definition">Face definition <output id="definitionValue">70%</output><input type="range" id="definition" min="0" max="100" step="5" value="70"></label><button id="definitionReset" class="sliderReset">Default</button></div>
 <small>Set definition to zero for the previous fit. Set projection to zero for the original relief face.</small>
@@ -107,4 +109,4 @@
 <canvas id="sculpture" width="900" height="900" tabindex="0" aria-label="Group preview. Drag or use arrow keys to rotate."></canvas>
 <nav><button id="resetBust">Reset view</button><button class="primary" id="saveBust" disabled>Export group STL</button></nav>
 <p role="status" id="bustMessage"></p></dialog>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=light2"></script><script src="app.js?v=light2"></script><script src="help.js?v=light2"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=torso1"></script><script src="app.js?v=torso1"></script><script src="help.js?v=torso1"></script></html>
