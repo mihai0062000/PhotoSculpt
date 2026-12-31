@@ -76,7 +76,14 @@
 <p>The crop sets the frame. The back is estimated. Check the chin and supports before printing.</p>
 <div id="faceControls">
 <div class="sliderRow"><label for="anatomy">Face projection <output id="anatomyValue">80%</output><input type="range" id="anatomy" min="0" max="100" step="5" value="80"></label><button id="anatomyReset" class="sliderReset">Default</button></div>
-<small>0% keeps the exact relief. Increase to fit the estimated 3D shape of each marked face.</small>
+<div class="sliderRow"><label for="definition">Face definition <output id="definitionValue">70%</output><input type="range" id="definition" min="0" max="100" step="5" value="70"></label><button id="definitionReset" class="sliderReset">Default</button></div>
+<small>Set definition to zero for the previous fit. Set projection to zero for the original relief face.</small>
+<details id="handsPanel"><summary>Lift visible hands · <span id="handCount">0</span> marks</summary>
+<p>Tap a finger or palm on the photo. Mark separate pieces individually. Check the sides for spill onto clothing.</p>
+<canvas id="handCanvas" style="width:100%;height:auto;max-height:none;cursor:crosshair;touch-action:manipulation" aria-label="Mark visible hands"></canvas>
+<nav><button id="undoHand">Undo mark</button><button id="clearHands">Clear marks</button></nav>
+<div class="sliderRow"><label for="handStrength">Hand volume <output id="handStrengthValue">80%</output><input type="range" id="handStrength" min="0" max="100" step="5" value="80"></label><button id="handStrengthReset" class="sliderReset">Default</button></div>
+</details>
 </div>
 <small id="faceHint">For deeper faces, mark each nose in Multi-photo before calculating depth.</small>
 <div class="sliderRow"><label for="rearScale">Back depth <output id="rearValue">100%</output><input type="range" id="rearScale" min="25" max="150" value="100"></label><button id="rearReset" class="sliderReset">Default</button></div></div>
@@ -92,4 +99,4 @@
 <canvas id="sculpture" width="900" height="900" tabindex="0" aria-label="Group preview. Drag or use arrow keys to rotate."></canvas>
 <nav><button id="resetBust">Reset view</button><button class="primary" id="saveBust" disabled>Export group STL</button></nav>
 <p role="status" id="bustMessage"></p></dialog>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=facefit1"></script><script src="app.js?v=facefit1"></script><script src="help.js?v=facefit1"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=detail1"></script><script src="app.js?v=detail1"></script><script src="help.js?v=detail1"></script></html>

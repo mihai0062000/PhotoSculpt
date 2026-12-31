@@ -32,7 +32,7 @@ def posterior(x, y, cells, step, heads, scale):
     return 1.6 + scale*depth*np.sqrt(taper*(2-taper))
 
 
-def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence):
+def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence, color, definition):
     """Fit a smooth displacement to the difference between relief and face depth."""
     from scipy.interpolate import RBFInterpolator
     ny,nx = depth.shape
@@ -59,7 +59,7 @@ def facial_volume(depth, width, height, portraits, offset, pixel_scale, influenc
                             [0,.80],[0,1.04],[0,-1.]])
         values = [0,0,.16,.16,.32,0,0,.11,.11,.24,.14,0]
         fit = RBFInterpolator(np.vstack([q,anchors]),np.r_[target,values],
-                              smoothing=np.r_[np.full(len(q),.085),np.full(len(anchors),.004)])
+                              smoothing=np.r_[.085*10**(-definition*np.clip((.46-abs(q[:,0]))/.22,0,1)),np.full(len(anchors),.004)])
         # Evaluate on a fixed local lattice independent of the export pitch.
         gy,gx = np.mgrid[-1:1.04:121j,-.65:.65:81j]
         field = fit(np.c_[gx.ravel(),gy.ravel()]).reshape(gx.shape)
@@ -79,6 +79,11 @@ def facial_volume(depth, width, height, portraits, offset, pixel_scale, influenc
         # Preserve the original expression and local depth contrast.
         detail = depth[area]-broad[area]
         patch += .5*detail*fade(patch/(size*.22))
+        if definition and color is not None:
+            from details import local_detail
+            rgb = color[area].astype('f')
+            residual = local_detail(rgb,size*(nx-1)/width)
+            patch += definition*residual*fade(patch/(size*.21))*np.clip(size/48,.5,1.8)
         lift[area] = np.maximum(lift[area],patch)
     return lift
 
@@ -131,11 +136,12 @@ def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
         sheet[:,1] += strength*(values-sheet[:,1])
 
 
-def build(z, raw, job, ratio, outlines, portraits, left, top):
+def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None):
     width, height = job.width, job.width*ratio
     pitch = job.pitch
     if job.action=='sculpture_preview':
-        pitch = max(pitch, max(width,height)/360)
+        limit = 480 if portraits and rgb is not None else 360
+        pitch = max(pitch, max(width,height)/limit)
     nx,ny = grid(width,height,pitch)
     h,w = z.shape
     marks,heads = [],[]
@@ -180,8 +186,20 @@ def build(z, raw, job, ratio, outlines, portraits, left, top):
     face[:,1] *= -1
     back = face.copy()
     back[:,1] = rear.ravel()[used]
+    color = None
+    if rgb is not None:
+        color = np.asarray(Image.fromarray(rgb).resize((nx,ny),Image.Resampling.BILINEAR))[::-1]
+    if job.hand_marks and job.hand_strength:
+        from details import hand_volume
+        if color is None or not heads:
+            raise ValueError("Mark a face in Multi-photo before adding hands.")
+        marks = [(x*(nx-1),(1-y)*(ny-1)) for x,y in job.hand_marks]
+        step = width/(nx-1)
+        size = min(np.median([head[3] for head in heads])/step,max(nx,ny)*.55)
+        added = hand_volume(color.astype('f'),marks,size,step)
+        face[:,1] -= job.hand_strength*added.ravel()[used]
     if heads and job.anatomy:
-        lift = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence)
+        lift = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0)
         face[:,1] -= job.anatomy*lift.ravel()[used]
         blend_rim(face,back,i,j,job.anatomy,width/(nx-1),height/(ny-1),front,lookup,used,nx)
     n = len(face)

@@ -80,3 +80,17 @@ class PhotoSculpture(unittest.TestCase):
         edges = [(u.tobytes(),v.tobytes()) for tri in deep for u,v in zip(tri,tri[[1,2,0]])]
         self.assertEqual(len(edges),len(set(edges)))
         self.assertEqual(set(edges),{(v,u) for u,v in edges})
+
+    def test_partial_hand_and_disconnected_patch(self):
+        from details import hand_volume,local_detail
+        image=np.full((120,160,3),[28,35,70],dtype='f')
+        image[40:68,90:]=[178,128,100]
+        image[40:68,55:75]=[178,128,100]
+        marks=[(105,56)]
+        lift=hand_volume(image,marks,120,.2)
+        self.assertGreater(lift[55,105],2)
+        self.assertLess(lift[41,105],lift[55,105])
+        self.assertEqual(lift[55,65],0)
+        np.testing.assert_array_equal(lift,hand_volume(image,marks*2,120,.2))
+        self.assertFalse(hand_volume(image,[],120,.2).any())
+        self.assertLess(abs(local_detail(image[:30],120)).max(),1e-4)

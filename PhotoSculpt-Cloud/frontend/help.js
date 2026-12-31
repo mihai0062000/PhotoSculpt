@@ -2,6 +2,10 @@
 (()=>{
 const tips={
  photoModel:"Trim the background and build behind the finished relief. Multi-photo landmarks guide the head and shoulder shapes.",
+ definition:"Recover crease detail from the main photo and fit central landmarks more closely. Reduce if shadows become grooves. Requires face projection.",
+ handStrength:"Round the connected colour patch at each tap. Missing fingers are not inferred.",
+ undoHand:"Remove the last hand mark.",
+ clearHands:"Remove all hand lifts.",
  anatomy:"Blend the original relief with a separate 3D depth fit for each marked face. Compare at 0% and 80% from the side. The estimate can exaggerate features.",
  rearScale:"Change estimated thickness behind the relief. The crop stays fixed.",
  figures:"Make a freestanding pair using two marked faces. The pose below the face is a sculpted approximation.",
