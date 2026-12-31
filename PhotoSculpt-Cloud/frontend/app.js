@@ -380,7 +380,7 @@ $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;if(file.size>24e6)return msg('Maximum 24 MB.');
  const reader=new FileReader();reader.onload=async()=>{
  const img=new Image();img.src=reader.result;await img.decode();
- handMarks=[];subjects=[];refreshSubjects();resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
+ handMarks=[];$('joinNearby').checked=false;subjects=[];refreshSubjects();resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
  const s=Math.min(1,2048/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
  $('zoomBar').hidden=false;$('zoom').value='1';$('aspect').textContent=im.width+' × '+im.height+' px';
  $('tip').hidden=true;c.hidden=false;invalidate();update();fit();estimate();msg($('guide').textContent);};reader.readAsDataURL(file)
@@ -639,7 +639,7 @@ function sculpturePhoto(){
 }
 function bustInputs(){
  if(photoMode)return {rgb:overlay?sculpturePhoto():'',definition:+$('definition').value/100,
-  hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
+  join_nearby:!!overlay&&$('joinNearby').checked,hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
   relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,anatomy:overlay?+$('anatomy').value/100:0,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
@@ -739,6 +739,7 @@ for(const id of ['definition','handStrength']){
  $(id).onchange=()=>requestBust();
  $(id+'Reset').onclick=()=>{$(id).value=$(id).defaultValue;bustChanged();requestBust()};
 }
+$('joinNearby').onchange=()=>requestBust();
 $('anatomy').oninput=bustChanged;
 $('anatomy').onchange=()=>requestBust();
 $('anatomyReset').onclick=()=>{$('anatomy').value=80;bustChanged();requestBust()};

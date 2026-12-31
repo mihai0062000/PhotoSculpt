@@ -50,3 +50,18 @@ class GroupTests(unittest.TestCase):
         base=render(job,state)
         job.crop_box=(0,0,80,120)
         self.assertLess(render(job,state)['width'],base['width'])
+
+    def test_optional_connector_below_faces(self):
+        from bust import silhouette
+        raw=self.raw.copy()
+        raw[:,75:85]=0
+        marks=[(48,50),(112,48)]
+        mask,_=silhouette(raw,.3,None,marks,86)
+        self.assertFalse(mask[:86,80].any())
+        self.assertGreater(mask[86:,80].sum(),3)
+        self.assertLess(mask[:,80].sum(),10)
+        raw[:,60:100]=0
+        with self.assertRaisesRegex(ValueError,'short connection'):
+            silhouette(raw,.3,None,marks,86)
+        with self.assertRaisesRegex(ValueError,'foreground'):
+            silhouette(raw,.3,None,[(0,0),marks[0]],86)

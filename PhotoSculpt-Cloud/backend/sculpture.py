@@ -153,7 +153,8 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None):
         size = max(abs(px[454]-px[234])*width/w, (py[152]-py[10])*height/h*.76)
         if size>0:
             heads.append(((px[454]+px[234])*.5*width/w, py[10]*height/h, py[152]*height/h, size))
-    mask,discarded = silhouette(raw, job.group_cut, outlines, marks)
+    start = max(head[2] for head in heads)*h/height if job.join_nearby and heads else None
+    mask,discarded = silhouette(raw, job.group_cut, outlines, marks, start)
     cells = np.array(Image.fromarray(mask).resize((nx-1,ny-1),Image.Resampling.NEAREST))[::-1].copy()
     if ndi.label(cells)[1]!=1:
         raise ValueError("Disconnected silhouette. Adjust the cutoff, contours or pitch.")
