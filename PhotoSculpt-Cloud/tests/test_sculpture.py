@@ -144,3 +144,20 @@ class PhotoSculpture(unittest.TestCase):
         self.assertAlmostEqual(apply(tilted,clear)[68,54],result[70,60],places=4)
         p[150] = p[172]
         np.testing.assert_array_equal(apply(p,clear),lift)
+
+    def test_existing_jaw_depth_reduces_additional_carving(self):
+        from torso import under_jaw
+        y,x = np.mgrid[:120,:120].astype('f')
+        p = np.full((478,3),60.)
+        p[[234,454],:2] = [[20,40],[100,40]]
+        jaw = [172,136,150,149,176,148,152,377,400,378,379,365,397]
+        p[jaw,0] = np.linspace(30,90,len(jaw))
+        lift = np.full_like(x,20.)
+        def fit(surface,reverse=False):
+            rows = slice(None,None,-1 if reverse else 1)
+            return under_jaw(x[rows],y[rows],[(p,None)],(0,0),(1,1),
+                             lift[rows],np.zeros_like(x),surface[rows])[rows]
+        relief = np.where(y<60,40.,20.).astype('f')
+        self.assertGreater(fit(relief)[70,60],fit(lift)[70,60]+6)
+        np.testing.assert_allclose(fit(relief),fit(relief,True),atol=1e-5)
+        self.assertGreaterEqual(fit(relief).min(),0)

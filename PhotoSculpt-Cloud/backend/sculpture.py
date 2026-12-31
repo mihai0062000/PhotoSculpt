@@ -248,7 +248,8 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=No
             peripheral=np.clip((.995-band)*4,0,1)
             lift+=peripheral*(ndi.gaussian_filter(lift,spread)-lift)
             lift+=protect*(previous-lift)
-            lift=under_jaw(x,height-y,portraits,(left,top),(width/w,height/h),lift,protect)
+            lift=under_jaw(x,height-y,portraits,(left,top),(width/w,height/h),lift,protect,
+                           depth+job.anatomy*lift)
             fitted=np.maximum(1.6-depth,1.6+back_shape*curve*job.rear_scale-smooth)
             back[:,1]+=min(1.,job.anatomy*1.6)*(fitted.ravel()[used]-back[:,1])
         face[:,1] -= job.anatomy*lift.ravel()[used]
