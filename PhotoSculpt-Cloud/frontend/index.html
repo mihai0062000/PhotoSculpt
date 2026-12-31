@@ -73,7 +73,12 @@
 <nav><h2 id="bustTitle">Group relief</h2><button id="closeBust">Close</button></nav>
 <p id="groupIntro">One solid from the finished relief and crop. The front preserves visible faces, hands and clothing. The rounded back is approximate. Hidden parts are not reconstructed.</p>
 <div id="rearControls" hidden>
-<p>The front follows your cropped relief at its current scale. Only the back is estimated. No pedestal or extra body. Check the bottom contact and supports before printing.</p>
+<p>The crop sets the frame. The back is estimated. Check the chin and supports before printing.</p>
+<div id="faceControls">
+<div class="sliderRow"><label for="anatomy">Face projection <output id="anatomyValue">80%</output><input type="range" id="anatomy" min="0" max="100" step="5" value="80"></label><button id="anatomyReset" class="sliderReset">Default</button></div>
+<small>0% keeps the exact relief. Increase to fit the estimated 3D shape of each marked face.</small>
+</div>
+<small id="faceHint">For deeper faces, mark each nose in Multi-photo before calculating depth.</small>
 <div class="sliderRow"><label for="rearScale">Back depth <output id="rearValue">100%</output><input type="range" id="rearScale" min="25" max="150" value="100"></label><button id="rearReset" class="sliderReset">Default</button></div></div>
 <div id="modelHeight" class="line"><label>Height · mm <input id="bustHeight" type="number" step="1" min="50" max="240" required value="110"></label></div>
 <div id="figureControls" hidden>
@@ -87,4 +92,4 @@
 <canvas id="sculpture" width="900" height="900" tabindex="0" aria-label="Group preview. Drag or use arrow keys to rotate."></canvas>
 <nav><button id="resetBust">Reset view</button><button class="primary" id="saveBust" disabled>Export group STL</button></nav>
 <p role="status" id="bustMessage"></p></dialog>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=photo2"></script><script src="app.js?v=photo2"></script><script src="help.js?v=photo2"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=facefit1"></script><script src="app.js?v=facefit1"></script><script src="help.js?v=facefit1"></script></html>

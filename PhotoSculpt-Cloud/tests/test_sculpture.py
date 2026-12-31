@@ -49,3 +49,34 @@ class PhotoSculpture(unittest.TestCase):
         edges = [(u.tobytes(),v.tobytes()) for tri in a for u,v in zip(tri,tri[[1,2,0]])]
         self.assertEqual(len(edges),len(set(edges)))
         self.assertEqual(set(edges),{(v,u) for u,v in edges})
+
+    def test_face_projection_after_crop(self):
+        # Elliptical test landmarks exercise the real fit without private data.
+        rng = np.random.default_rng(42)
+        xy = rng.uniform(-1,1,(468,2))
+        xy /= np.maximum(1,np.linalg.norm(xy,axis=1,keepdims=True))
+        xy[[1,234,454,10,152]] = [[0,0],[-1,0],[1,0],[0,-1],[0,1]]
+        points = np.c_[xy*[23,26]+[63,55],np.sum(xy**2,axis=1)*22]
+        self.state['portraits'] = [(points,np.zeros(468))]
+        self.job.anatomy = 0
+        original = self.export('sculpture')
+        reference = self.export('stl')
+        self.job.anatomy = 1
+        deep = self.export('sculpture')
+        np.testing.assert_array_equal(reference,self.export('stl'))
+        self.assertEqual(original.shape,deep.shape)
+        np.testing.assert_array_equal(original[:,:,2].min(),deep[:,:,2].min())
+        np.testing.assert_array_equal(original[:,:,2].max(),deep[:,:,2].max())
+        def nose(a):
+            vertices = a.reshape(-1,3)
+            center = np.array([63-10,110-55])*55/142
+            near = np.linalg.norm(vertices[:,[0,2]]-center,axis=1)<1.
+            return -vertices[near,1].min()
+        self.assertGreater(nose(deep)-nose(original),3)
+        self.job.anatomy=.5
+        self.assertAlmostEqual(nose(self.export('sculpture')),(nose(original)+nose(deep))/2,delta=.25)
+        self.job.anatomy=0
+        np.testing.assert_array_equal(original,self.export('sculpture'))
+        edges = [(u.tobytes(),v.tobytes()) for tri in deep for u,v in zip(tri,tri[[1,2,0]])]
+        self.assertEqual(len(edges),len(set(edges)))
+        self.assertEqual(set(edges),{(v,u) for u,v in edges})
