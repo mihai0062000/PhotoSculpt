@@ -92,11 +92,13 @@ def edge_profile(mask, step, size):
     return np.sqrt(t*(2-t)).astype('f')
 
 
-def under_jaw(x, y, portraits, offset, scale, lift, protect):
+def under_jaw(x, y, portraits, offset, scale, lift, protect, surface=None):
     """Recess the throat below the observed mandible in face-local coordinates."""
     from scipy.interpolate import PchipInterpolator
     jaw = [172,136,150,149,176,148,152,377,400,378,379,365,397]
     recess = np.zeros_like(lift)
+    soften = np.zeros_like(lift)
+    widths = []
     for p,_ in portraits:
         xy = (p[:,:2]-offset)*scale
         if not (0 <= xy[1,0] <= x.max() and 0 <= xy[1,1] <= y.max()):
@@ -121,14 +123,42 @@ def under_jaw(x, y, portraits, offset, scale, lift, protect):
         curve = PchipInterpolator(line[:,0],line[:,1])
         d = v-curve(np.clip(u,line[0,0],line[-1,0]))
         edge = np.minimum(u-line[0,0],line[-1,0]-u)
-        # Keep a convex throat between deeper recesses below the jaw angles.
-        width = .41+.09*ramp(v/.30)
-        sides = ramp((edge+.025)/.235)
-        drop = ramp((d+.021)/.096)*(1-ramp((v-.12)/.24))
-        amount = .17+.047*ramp(abs(u)/(.65*width))
-        # Let the centre of the neck come forward below the chin.
-        amount -= .073*ramp((v-.072)/.11)*np.exp(-(u/.17)**2)
+        # Measure the separation already present in the projected relief.
+        # Sample in physical face coordinates, including when rows run upward.
+        stations = np.linspace(line[0,0],line[-1,0],49)
+        samples = lift if surface is None else surface
+        def profile(distance):
+            along = curve(stations)+distance
+            sx,sy = origin[:,None]+size*(horizontal[:,None]*stations+
+                                          vertical[:,None]*along)
+            col = (sx-x[0,0])/(x[0,1]-x[0,0])
+            row = (sy-y[0,0])/(y[1,0]-y[0,0])
+            return ndi.map_coordinates(samples,[row,col],order=1,mode='nearest')
+
+        separation = (profile(-.035)-profile(.115))/size
+        observed = ndi.gaussian_filter1d(separation,3.5)
+        # A naturally projecting chin needs less carving. Taper toward the
+        # ears so the cheek, jaw angle and side of the neck flow together.
+        gain = 1-.86*ramp(np.interp(u,stations,observed)/.24)
+        sides = ramp((edge+.025)/.245)
+        roundness = ramp(abs(u)/.29)
+        drop = ramp((d+.042)/(.145+.05*roundness))
+        collar = 1-ramp((v-.098)/.275)
+        amount = (.173+.024*roundness)*gain
+        amount *= 1-.25*ramp((v-.095)/.15)*np.exp(-(u/.19)**2)
+        drop *= collar
         recess[patch] = np.maximum(recess[patch],size*sides*drop*amount)
+        # Blend the transition into the sides of the neck. Filter only
+        # modelled volume, leaving measured relief and expression intact.
+        weight = ramp((v+.21)/.17)*(1-ramp((v-.12)/.25))
+        weight *= (1-ramp((abs(u)-.32)/.18))
+        soften[patch] = np.maximum(soften[patch],weight)
+        widths.append(size)
     available = np.maximum(lift,0)
     ratio = recess/np.maximum(available,1e-6)
-    return lift-recess/(1+ratio**4)**.25*(1-protect)
+    shaped = lift-recess/(1+ratio**4)**.25
+    if widths:
+        sigma = min(22,.046*np.median(widths)/abs(x[0,1]-x[0,0]))
+        smooth = ndi.gaussian_filter(lift,sigma)
+        shaped += .72*soften*(smooth-lift)
+    return lift+(1-protect)*(np.maximum(shaped,np.minimum(lift,0))-lift)
