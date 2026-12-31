@@ -19,3 +19,7 @@ Preserve recognizable monochrome, printable portraits from original color photos
 3. The maintainer wants the agent to merge routine requested changes after the PR tests pass, without a manual merge step. Verify the reviewed head SHA, successful PhotoSculpt tests and mergeability. Respect any user request to pause or leave a PR open. If checks fail, investigate and fix the same PR before merging.
 4. Monitor GitHub Actions for the resulting main commit. It deploys Modal first, checks the API and CORS, then publishes Vercel. Verify the Production job and live site checks at [PhotoSculpt](https://atelier-relief-5f89242ef336.vercel.app/). Do not deploy from PRs or run a second manual deployment. Follow docs/deployment.md for failures.
 5. Report the PR link, tests and production status. If access or a check blocks progress, state what remains. Keep routine work possible from a phone without ZIP files, local commands or manual deployment.
+
+## Photo sculpture acceptance
+
+Always compare the exported photo sculpture against the finished relief STL with matching settings, crop, physical scale, view and light. Check retained front triangles, silhouette, bottom extent, profile, rear and closed topology. Do not extend the frame downward, add a pedestal or synthesize the face. Keep private comparison images out of Git.

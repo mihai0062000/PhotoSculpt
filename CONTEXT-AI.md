@@ -26,6 +26,10 @@ Preserve recognizable monochrome, printable portraits from original color photos
 4. Monitor GitHub Actions for the resulting main commit. It deploys Modal first, checks the API and CORS, then publishes Vercel. Verify the Production job and live site checks at [PhotoSculpt](https://atelier-relief-5f89242ef336.vercel.app/). Do not deploy from PRs or run a second manual deployment. Follow docs/deployment.md for failures.
 5. Report the PR link, tests and production status. If access or a check blocks progress, state what remains. Keep routine work possible from a phone without ZIP files, local commands or manual deployment.
 
+## Photo sculpture acceptance
+
+Always compare the exported photo sculpture against the finished relief STL with matching settings, crop, physical scale, view and light. Check retained front triangles, silhouette, bottom extent, profile, rear and closed topology. Do not extend the frame downward, add a pedestal or synthesize the face. Keep private comparison images out of Git.
+
 ---
 
 # 00 • Product goals and handoff
@@ -695,6 +699,14 @@ responses. It checks picking references, map display, figure download, group
 height and return to the original relief. Install tests/requirements.txt and set
 CHROME_BIN if Chrome is outside PATH. CI must have Chrome. Browser results do
 not establish likeness. Keep private evaluation photos and outputs out of Git.
+
+### Photo sculpture
+
+After calculating depth, choose Photo sculpture. Set width, relief and XY pitch in the main editor. Adjust Back depth in the dialog. Use the foreground cutoff in Global or whole-person outlines in Individual. Check hair, fingers and the bottom edge before exporting. A subject cut off above the bottom of the frame may need a flatter crop for printing. The legacy Group relief and Stylized pair tools remain separate.
+
+The sculpture and sculpture_preview endpoints use the final cropped height field after all reference and texture processing. The export selects foreground cells from solid.mesh, preserving both original triangles of each cell. The upright transform maps (x,y,z) to (x,-z,y) in mm. The rear shares the front footprint, with a minimum 1.6 mm separation along the viewing axis. Head landmarks guide approximate rounded skull, neck and shoulder envelopes. Without landmarks the back follows silhouette thickness. Neither path estimates hidden details from a scan. The interactive preview caps the long side at 360 cells for mobile performance. The export uses the standard relief grid.
+
+For each iteration compare serialized front triangles with the corresponding relief, then inspect an orthographic comparison under identical lighting plus oblique and rear views. Check for silhouette errors even with a perfect numerical match. Test closure, winding and connectivity before slicing. Pixel steps can remain along the seam. Use a smaller XY pitch for finer edges. The estimated back cannot guarantee a realistic profile or a stable footprint.
 
 ---
 

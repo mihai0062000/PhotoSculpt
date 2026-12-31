@@ -46,7 +46,7 @@
 <small id="drawTip" hidden><b></b> Pink marks shared edges. Dotted lines show the preview. ⌘Z undoes a click. Hold Option to skip snapping.</small>
 <div class="line" id="zoomBar" hidden><label>Zoom <select id="zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><small id="aspect"></small></div>
 <div class="stage"><div id="tip">Load a photo or a depth map.<br>Global mode works without contours.</div><canvas id="canvas" hidden></canvas></div>
-<nav id="viewTools"><button id="source">Source</button><button id="bust" class="primary" hidden>Group relief</button><button id="figures" class="primary" hidden>3D figures · Beta</button><button id="changes" hidden>Reference map</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="crop" hidden>Crop</button><button id="resetCrop" hidden>Reset crop</button><button id="run">Calculate depth</button></nav>
+<nav id="viewTools"><button id="source">Source</button><button id="photoModel" hidden class="primary">Photo sculpture</button><button id="bust" class="primary" hidden>Group relief</button><button id="figures" class="primary" hidden>Stylized pair · Beta</button><button id="changes" hidden>Reference map</button><button id="result">Depth</button><button id="lit">Shaded relief</button><button id="crop" hidden>Crop</button><button id="resetCrop" hidden>Reset crop</button><button id="run">Calculate depth</button></nav>
 <div id="legend" hidden><strong>Reference effect · full source</strong>
 <div class="line"><span><b style="color:#00779b">◀ Blue</b> inward</span><span><b style="color:#b24b00">Orange ▶</b> outward</span></div>
 <small>Faint at 0.01 mm · strongest at 0.50 mm and above. This shows an estimated height change, not confidence.</small></div>
@@ -72,7 +72,10 @@
 <dialog id="bustDialog" aria-labelledby="bustTitle">
 <nav><h2 id="bustTitle">Group relief</h2><button id="closeBust">Close</button></nav>
 <p id="groupIntro">One solid from the finished relief and crop. The front preserves visible faces, hands and clothing. The rounded back is approximate. Hidden parts are not reconstructed.</p>
-<div class="line"><label>Height · mm <input id="bustHeight" type="number" step="1" min="50" max="240" required value="110"></label></div>
+<div id="rearControls" hidden>
+<p>The front follows your cropped relief at its current scale. Only the back is estimated. No pedestal or extra body. Check the bottom contact and supports before printing.</p>
+<div class="sliderRow"><label for="rearScale">Back depth <output id="rearValue">100%</output><input type="range" id="rearScale" min="25" max="150" value="100"></label><button id="rearReset" class="sliderReset">Default</button></div></div>
+<div id="modelHeight" class="line"><label>Height · mm <input id="bustHeight" type="number" step="1" min="50" max="240" required value="110"></label></div>
 <div id="figureControls" hidden>
 <small>Two faces from your full photo. The bodies, clothes, hair and embrace are stylized. Crop does not apply.</small>
 <div class="line"><label>Composition <select id="figurePose"><option value="standing">Standing pair</option><option value="torso">Waist up</option></select></label>
@@ -84,4 +87,4 @@
 <canvas id="sculpture" width="900" height="900" tabindex="0" aria-label="Group preview. Drag or use arrow keys to rotate."></canvas>
 <nav><button id="resetBust">Reset view</button><button class="primary" id="saveBust" disabled>Export group STL</button></nav>
 <p role="status" id="bustMessage"></p></dialog>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=pair1"></script><script src="app.js?v=pair1"></script><script src="help.js?v=pair1"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=photo2"></script><script src="app.js?v=photo2"></script><script src="help.js?v=photo2"></script></html>

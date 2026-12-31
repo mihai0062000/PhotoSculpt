@@ -246,6 +246,7 @@ c.onkeydown=e=>{
 function paint(){
  syncDraw();cropControls();
  $('changes').hidden=!overlay;
+ $('photoModel').hidden=!preview;
  $('bust').hidden=!preview;
  $('figures').hidden=!overlay||subjects.length!==2;
  $('legend').hidden=view!=='changes'||!!cropDraft;
@@ -614,7 +615,7 @@ $('pipeline').onchange=modeChange;modeChange()
 
 // One group uses the same relief settings and crop as the active session.
 const bustDialog=$('bustDialog'), sculpture=$('sculpture');
-let statue=null, bustRequest=0, figuresMode=false;
+let statue=null, bustRequest=0, figuresMode=false, photoMode=false;
 const heights=[110,160];
 function drawStatue(){
  if(!statue||!bustDialog.open)return;
@@ -622,6 +623,8 @@ function drawStatue(){
  ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0);
 }
 function bustInputs(){
+ if(photoMode)return {token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
+  relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
   figure_ratio:+$('figureRatio').value/100,figure_hair:$('figureHair').checked};
@@ -635,22 +638,23 @@ async function requestBust(download=false){
  if(!download){
   statue=null;ReliefView.reset();sculpture.getContext('2d').clearRect(0,0,900,900);
  }
- if(!$('bustHeight').checkValidity())return message.textContent='Choose a height from 50 to 240 mm.';
+ if(!photoMode&&!$('bustHeight').checkValidity())return message.textContent='Choose a height from 50 to 240 mm.';
  message.textContent=download?'Building closed STL…':'Building group…';
  try{
-  const kind=figuresMode?'figures':'bust';
+  const kind=photoMode?'sculpture':figuresMode?'figures':'bust';
   const response=await sendJob({...args,action:kind+(download?'':'_preview')});
   if(download){
    const blob=await response.blob();if(key!==bustRequest)return;
    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-   a.download='PhotoSculpt-'+(args.figure_pose||'group')+'-'+args.bust_height+'mm.stl';
+   a.download=photoMode?'PhotoSculpt-sculpture.stl':'PhotoSculpt-'+(args.figure_pose||'group')+'-'+args.bust_height+'mm.stl';
    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    message.textContent='STL ready. Check chin and shoulder supports in your slicer.';
   }else{
    const data=await response.json();if(key!==bustRequest)return;
-   statue={mesh:ReliefView.portrait(data,args.bust_height),span:figuresMode?Math.max(args.bust_height,Math.hypot(data.width,data.depth))*1.09:Math.hypot(data.width,args.bust_height,data.depth)*1.02};
+   const height=photoMode?data.height:args.bust_height;
+   statue={mesh:ReliefView.portrait(data,height),span:photoMode?Math.max(height,Math.hypot(data.width,data.depth))*1.07:figuresMode?Math.max(args.bust_height,Math.hypot(data.width,data.depth))*1.09:Math.hypot(data.width,args.bust_height,data.depth)*1.02};
    drawStatue();
-   message.textContent=[data.width,data.depth,args.bust_height].map(n=>n.toFixed(1)).join(' × ')+' mm · Drag to rotate.'+
+   message.textContent=[data.width,data.depth,height].map(n=>n.toFixed(1)).join(' × ')+' mm · Drag to rotate.'+
     (data.discarded?' Separate regions were removed. Check all subjects.':'');
   }
  }catch(e){if(key===bustRequest)message.textContent=e.message}
@@ -658,15 +662,19 @@ async function requestBust(download=false){
 }
 $('bust').onclick=()=>openModel(false);
 $('figures').onclick=()=>openModel(true);
-function openModel(pair){
+$('photoModel').onclick=()=>openModel(false,true);
+function openModel(pair,photo=false){
  if(!token||!preview||busy||tool)return msg('Finish calculating the relief first.');
  figuresMode=pair;
- $('bustTitle').textContent=pair?'3D figures · Beta':'Group relief';
- $('groupIntro').hidden=pair;
+ photoMode=photo;
+ $('modelHeight').hidden=photo;
+ $('rearControls').hidden=!photo;
+ $('bustTitle').textContent=photo?'Photo sculpture':pair?'Stylized pair · Beta':'Group relief';
+ $('groupIntro').hidden=pair||photo;
  $('figureControls').hidden=!pair;
  $('cutControls').hidden=pair||cfg.pipeline!=='global';
  $('bustHeight').value=heights[+pair];
- $('saveBust').textContent=pair?'Export figures STL':'Export group STL';
+ $('saveBust').textContent=photo?'Export sculpture STL':pair?'Export figures STL':'Export group STL';
  bustDialog.showModal();requestBust();
 };
 function bustChanged(){
@@ -674,9 +682,14 @@ function bustChanged(){
  $('ratioValue').textContent=$('figureRatio').value+'%';
  $('ratioReset').disabled=+$('figureRatio').value===100;
  bustRequest++;$('saveBust').disabled=true;
+ $('rearValue').textContent=$('rearScale').value+'%';
+ $('rearReset').disabled=+$('rearScale').value===100;
  $('groupValue').textContent=(+$('groupCut').value).toFixed(2);
  $('groupReset').disabled=+$('groupCut').value===.30;
 }
+$('rearScale').oninput=bustChanged;
+$('rearScale').onchange=()=>requestBust();
+$('rearReset').onclick=()=>{$('rearScale').value=100;bustChanged();requestBust()};
 $('ratioReset').onclick=()=>{$('figureRatio').value=100;bustChanged();requestBust()};
 for(const k of ['figurePose','figureArm','figureHair','figureRatio'])$(k).onchange=()=>requestBust();
 $('figureRatio').oninput=$('groupCut').oninput=$('bustHeight').oninput=bustChanged;

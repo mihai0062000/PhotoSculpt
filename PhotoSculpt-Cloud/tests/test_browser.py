@@ -41,13 +41,13 @@ class Editor(unittest.TestCase):
             j=Job.model_validate(payload)
             calls.append(j)
             headers={'Access-Control-Allow-Origin':'*'}
-            if j.action=='figures':
+            if j.action in ('figures','sculpture'):
                 route.fulfill(body=b'fixture',content_type='model/stl',headers=headers)
                 return
             result=dict(token='test',status='ready',info='fixture',warnings=[],shape=[120,140],
                         full_shape=[120,140],lit=encoded,png=encoded,overlay=encoded)
-            if j.action in ('bust_preview','figures_preview'):
-                result=dict(width=90,depth=45,
+            if j.action in ('bust_preview','figures_preview','sculpture_preview'):
+                result=dict(width=90,depth=45,height=100,
                     vertices=base64.b64encode(np.array([0,0,0,1,0,0,0,0,1],'<f4')).decode(),
                     triangles=base64.b64encode(np.array([0,1,2],'<i4')).decode())
             route.fulfill(json=result,headers=headers)
@@ -70,6 +70,17 @@ class Editor(unittest.TestCase):
         page.click('#run')
         page.click('#changes')
         page.wait_for_selector('#legend')
+        page.click('#photoModel')
+        page.wait_for_selector('#saveBust:enabled')
+        self.assertFalse(page.is_visible('#bustHeight'))
+        self.assertEqual(calls[-1].action,'sculpture_preview')
+        page.locator('#rearScale').press('ArrowLeft')
+        page.wait_for_selector('#saveBust:enabled')
+        with page.expect_download() as downloaded:
+            page.click('#saveBust')
+        self.assertEqual(downloaded.value.suggested_filename,'PhotoSculpt-sculpture.stl')
+        self.assertEqual(calls[-1].rear_scale,.99)
+        page.click('#closeBust')
         page.click('#figures')
         page.wait_for_selector('#saveBust:enabled')
         page.select_option('#figurePose','torso')

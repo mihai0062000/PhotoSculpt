@@ -1,6 +1,8 @@
 // Display-only help. Keep descriptions separate from control values and requests.
 (()=>{
 const tips={
+ photoModel:"Trim the background and build behind the finished relief. Multi-photo landmarks guide the head and shoulder shapes.",
+ rearScale:"Change estimated thickness behind the relief. The exported front triangles and crop stay fixed.",
  figures:"Make a freestanding pair using two marked faces. The pose below the face is a sculpted approximation.",
  figurePose:"Standing pair adds legs and shoes. Waist up brings both faces closer at the same print height.",
  figureArm:"Choose which person reaches behind the other, as seen in the main photo.",
@@ -10,7 +12,7 @@ const tips={
  groupCut:"Depth cutoff for the connected foreground. Zero keeps the full frame. Background and distant hands may share similar depths.",
  bustHeight:"Overall height in millimetres including the base. Relief depth stays in millimetres.",
  resetBust:"Show the front of the group again.",
- saveBust:"Download the upright group on a flat base. Check overhangs in your slicer.",
+ saveBust:"Download the upright STL. Check overhangs in your slicer.",
  changes:"Compare the final relief with reference influence set to zero. Shown over the full original image, including cropped areas. Colors never enter your STL or PNG.",
  volume:"Raises the visible faces above the global depth. Zero restores Global. Try 0.84 for the previous strength or up to 2 for more projection.",
  influence:"Blends in depth corrections from aligned references. Zero keeps only primary landmark depth.",

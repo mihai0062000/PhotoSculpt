@@ -40,7 +40,7 @@ class Settings(Config):
     detail:float=Field(0,ge=0,le=2)
     feather:float=Field(8,ge=0,le=100)
 class Job(Config):
-    action:Literal['infer','preview','png','stl','status','bust','bust_preview','figures','figures_preview']
+    action:Literal['infer','preview','png','stl','status','bust','bust_preview','figures','figures_preview','sculpture','sculpture_preview']
     token:str=Field('',max_length=64)
     rgb:str=Field('',max_length=32000000)
     crop_box:tuple[int,int,int,int]|None=None
@@ -56,6 +56,7 @@ class Job(Config):
     figure_arm:Literal["left","right"]="left"
     figure_ratio:float=Field(1,ge=.78,le=1.1)
     figure_hair:bool=True
+    rear_scale:float=Field(1,ge=.25,le=1.5)
     group_cut:Unit=.30
     bust_height:float=Field(110,ge=50,le=240)
     width:float=Field(160,ge=10,le=500)
@@ -177,7 +178,7 @@ def render(j,state):
             full_lit=base64.b64encode(encode(overview)).decode()
         z=z[top:bottom,left:right]
         ratio=z.shape[0]/z.shape[1]
-    if j.action in ("bust","bust_preview"):
+    if j.action in ("bust","bust_preview","sculpture","sculpture_preview"):
         from bust import build
         raw=state["layers"][0][1]
         outlines=None
@@ -187,6 +188,17 @@ def render(j,state):
                 outlines[y:b,x:r] |= mask
         left,top,right,bottom=j.crop_box or (0,0,raw.shape[1],raw.shape[0])
         box=np.s_[top:bottom,left:right]
+        if j.action.startswith("sculpture"):
+            import sculpture
+            v,f,discarded=sculpture.build(z,raw[box],j,ratio,None if outlines is None else outlines[box],
+                                          state.get("portraits",[]),left,top)
+            if j.action=="sculpture":
+                return Response(binary(v,f),media_type="model/stl")
+            width,depth,height=map(float,np.ptp(v,axis=0))
+            v-=v.min(axis=0)+[width/2,depth/2,0]
+            return dict(vertices=base64.b64encode(v.tobytes()).decode(),
+                        triangles=base64.b64encode(f.tobytes()).decode(),
+                        width=width,depth=depth,height=height,discarded=discarded)
         marks=[(p[1,0]-left,p[1,1]-top) for p,_ in state.get("portraits",[])]
         v,f,discarded=build(z,raw[box],j.bust_height,j.relief,j.group_cut,
                             j.action=="bust_preview",None if outlines is None else outlines[box],marks)
