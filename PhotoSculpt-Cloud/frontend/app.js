@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');
 const personDefaults={gain:.6,offset:0,anchor:null};
 const defaults={volume:1.25,influence:.75,pipeline:'global',foreground:false,amount:.29,cut:.22,contrast:.78,low:2,high:98,level:.66,background:.15,detail:0,bands:0,feather:8,keep:true};
 const cfg={...defaults,people:[]};
+let handMarks=[];
 let overlay=null,im=null,data='',contours=[],draft=[],tool='',token='',view='source',preview=null,lit=null,idx=0,drag=null,serial=0,timer,busy=false;
 const msg=s=>$('msg').textContent=s;
 const colors=['#73f5c2','#f7a16d','#81c9ff','#eb92f5','#ffe35d'];
@@ -379,7 +380,7 @@ $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;if(file.size>24e6)return msg('Maximum 24 MB.');
  const reader=new FileReader();reader.onload=async()=>{
  const img=new Image();img.src=reader.result;await img.decode();
- subjects=[];refreshSubjects();resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
+ handMarks=[];subjects=[];refreshSubjects();resetDraw();im=img;data=reader.result.split(',')[1];cfg.people=[];contours=[];markShared();draft=[];idx=0;tool='';
  const s=Math.min(1,2048/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
  $('zoomBar').hidden=false;$('zoom').value='1';$('aspect').textContent=im.width+' × '+im.height+' px';
  $('tip').hidden=true;c.hidden=false;invalidate();update();fit();estimate();msg($('guide').textContent);};reader.readAsDataURL(file)
@@ -474,7 +475,7 @@ async function call(action,nextCrop=undefined){
  if(j.overlay){map=new Image();map.src='data:image/png;base64,'+j.overlay;await map.decode();if(id!==serial)return}
  overlay=map;
  fullShape=j.full_shape;fullLit=overview;
- if(applying){ReliefView.reset();cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
+ if(applying){handMarks=[];ReliefView.reset();cropBox=nextCrop;cropDraft=cropDrag=null;view='lit'}
  token=j.token;preview=img;lit=shaded;view=view==='changes'&&overlay?'changes':((multi&&action==='infer')||view==='lit'?'lit':'result');fit();estimate();msg([j.info,j.shape.slice().reverse().join(' × ')+' px',...j.warnings].join(' · '));
  }catch(e){if(id===serial)msg(e.message)}finally{busy=false;cropControls()}
 }
@@ -622,8 +623,23 @@ function drawStatue(){
  const span=statue.span;
  ReliefView.render(sculpture.getContext('2d'),statue.mesh,span,span,0,0);
 }
+let detailSource=null,detailRGB='';
+function sculpturePhoto(){
+ if(im!==detailSource){
+  if(Math.max(im.width,im.height)<=1536)detailRGB=data;
+  else{
+   const temp=document.createElement('canvas'),s=1536/Math.max(im.width,im.height);
+   temp.width=Math.max(1,Math.round(im.width*s));temp.height=Math.max(1,Math.round(im.height*s));
+   temp.getContext('2d').drawImage(im,0,0,temp.width,temp.height);
+   detailRGB=temp.toDataURL('image/jpeg',.95).split(',')[1];
+  }
+  detailSource=im;
+ }
+ return detailRGB;
+}
 function bustInputs(){
- if(photoMode)return {token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
+ if(photoMode)return {rgb:overlay?sculpturePhoto():'',definition:+$('definition').value/100,
+  hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
   relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,anatomy:overlay?+$('anatomy').value/100:0,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
@@ -636,7 +652,7 @@ async function requestBust(download=false){
  const message=$('bustMessage');
  $('saveBust').disabled=true;
  if(!download){
-  statue=null;ReliefView.reset();sculpture.getContext('2d').clearRect(0,0,900,900);
+  statue=null;if(!photoMode)ReliefView.reset();sculpture.getContext('2d').clearRect(0,0,900,900);
  }
  if(!photoMode&&!$('bustHeight').checkValidity())return message.textContent='Choose a height from 50 to 240 mm.';
  message.textContent=download?'Building closed STL…':'Building group…';
@@ -677,19 +693,51 @@ function openModel(pair,photo=false){
  $('cutControls').hidden=pair||cfg.pipeline!=='global';
  $('bustHeight').value=heights[+pair];
  $('saveBust').textContent=photo?'Export sculpture STL':pair?'Export figures STL':'Export group STL';
- bustDialog.showModal();requestBust();
+ if(photo&&overlay)drawHands();
+ ReliefView.reset();bustDialog.showModal();requestBust();
 };
 function bustChanged(){
  if(bustDialog.open&&$('bustHeight').checkValidity())heights[+figuresMode]=+$('bustHeight').value;
  $('ratioValue').textContent=$('figureRatio').value+'%';
  $('ratioReset').disabled=+$('figureRatio').value===100;
  bustRequest++;$('saveBust').disabled=true;
+ for(const id of ['definition','handStrength']){
+  $(id+'Value').textContent=$(id).value+'%';
+  $(id+'Reset').disabled=$(id).value===$(id).defaultValue;
+ }
  $('anatomyValue').textContent=$('anatomy').value+'%';
  $('anatomyReset').disabled=+$('anatomy').value===80;
  $('rearValue').textContent=$('rearScale').value+'%';
  $('rearReset').disabled=+$('rearScale').value===100;
  $('groupValue').textContent=(+$('groupCut').value).toFixed(2);
  $('groupReset').disabled=+$('groupCut').value===.30;
+}
+function drawHands(){
+ const [l,t,r,b]=cropBox||wholeBox(), [h,w]=fullShape;
+ const canvas=$('handCanvas'),g=canvas.getContext('2d');
+ canvas.width=r-l;canvas.height=b-t;
+ g.drawImage(im,l*im.width/w,t*im.height/h,(r-l)*im.width/w,(b-t)*im.height/h,0,0,r-l,b-t);
+ for(const [x,y] of handMarks){
+  g.beginPath();g.arc(x*canvas.width,y*canvas.height,canvas.width*.018,0,2*Math.PI);
+  g.lineWidth=canvas.width*.009;g.strokeStyle='#123';g.stroke();
+  g.lineWidth=canvas.width*.005;g.strokeStyle='#65ffcf';g.stroke();
+ }
+ $('handCount').textContent=handMarks.length;
+ $('undoHand').disabled=$('clearHands').disabled=!handMarks.length;
+}
+function updateHands(){drawHands();requestBust()}
+$('handCanvas').onclick=e=>{
+ if(handMarks.length>=8){$('bustMessage').textContent='Eight marks maximum. Undo one to move it.';return}
+ const box=e.currentTarget.getBoundingClientRect();
+ handMarks.push([(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height]);
+ updateHands();
+};
+$('undoHand').onclick=()=>{handMarks.pop();updateHands()};
+$('clearHands').onclick=()=>{handMarks=[];updateHands()};
+for(const id of ['definition','handStrength']){
+ $(id).oninput=bustChanged;
+ $(id).onchange=()=>requestBust();
+ $(id+'Reset').onclick=()=>{$(id).value=$(id).defaultValue;bustChanged();requestBust()};
 }
 $('anatomy').oninput=bustChanged;
 $('anatomy').onchange=()=>requestBust();

@@ -56,6 +56,9 @@ class Job(Config):
     figure_arm:Literal["left","right"]="left"
     figure_ratio:float=Field(1,ge=.78,le=1.1)
     figure_hair:bool=True
+    definition:Unit=.7
+    hand_marks:list[tuple[Unit,Unit]]=Field(default_factory=list,max_length=8)
+    hand_strength:Unit=.8
     anatomy:Unit=.8
     rear_scale:float=Field(1,ge=.25,le=1.5)
     group_cut:Unit=.30
@@ -191,8 +194,15 @@ def render(j,state):
         box=np.s_[top:bottom,left:right]
         if j.action.startswith("sculpture"):
             import sculpture
+            color=None
+            if j.rgb:
+                image=Image.open(io.BytesIO(base64.b64decode(j.rgb,validate=True)))
+                if image.format not in ("JPEG","PNG") or image.width*image.height>25000000:
+                    raise ValueError("Invalid photo.")
+                image=ImageOps.exif_transpose(image).convert("RGB")
+                color=np.asarray(image.resize(raw.shape[::-1]))[box]
             v,f,discarded=sculpture.build(z,raw[box],j,ratio,None if outlines is None else outlines[box],
-                                          state.get("portraits",[]),left,top)
+                                          state.get("portraits",[]),left,top,color)
             if j.action=="sculpture":
                 return Response(binary(v,f),media_type="model/stl")
             width,depth,height=map(float,np.ptp(v,axis=0))
