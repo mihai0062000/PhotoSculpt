@@ -94,3 +94,17 @@ class PhotoSculpture(unittest.TestCase):
         np.testing.assert_array_equal(lift,hand_volume(image,marks*2,120,.2))
         self.assertFalse(hand_volume(image,[],120,.2).any())
         self.assertLess(abs(local_detail(image[:30],120)).max(),1e-4)
+
+    def test_shadow_weight_across_sizes_and_directions(self):
+        from details import shadow_weight
+        for n in (80,160,320):
+            y,x=np.mgrid[:n,:n]
+            for distance in (x-n/2,y-n/2,(x+y-n)*.7):
+                rgb=np.where(distance[...,None]>0,180.,85.)*np.array([1,.8,.65])
+                w=shadow_weight(rgb,n*.7)
+                self.assertLess(float(w[abs(distance)<.01*n].mean()),.45)
+                self.assertGreater(float(w[abs(distance)>.24*n].mean()),.99)
+                self.assertTrue(np.isfinite(w).all())
+            # A thin dark ridge has gradients with opposite signs.
+            line=np.where(abs(x-n//2)[...,None]<=1,85.,180.)*np.array([1,.8,.65])
+            self.assertGreater(shadow_weight(line,n)[n//2,n//2],.55)

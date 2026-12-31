@@ -79,7 +79,7 @@ const ReliefView=(()=>{
    }
   }
  }
- function render(ctx,image,width,height,base,relief){
+ function render(ctx,image,width,height,base,relief,light='studio'){
   const canvas=ctx.canvas;
   const size=canvas.getBoundingClientRect();
   if(!size.width||!size.height)return;
@@ -106,6 +106,13 @@ const ReliefView=(()=>{
    const q=a*nz-b*nx;
    // Soft studio fill keeps the surface readable when tilted away from the key.
    const ax=a*nx+b*nz,ay=c*ny-d*q,az=d*ny+c*q;
+   // Inspection lights operate in camera space with no baked object-space light.
+   if(light!=='studio'){
+    const side=light==='left'?-1:light==='right'?1:0;
+    const diffuse=side?side*.78*ax+.16*ay+.604*az:az;
+    p[j+3]=49+179*Math.max(0,diffuse)+22*Math.max(0,az);
+    continue;
+   }
    const key=-.69*ax+.52*ay+.50*az;
    const fill=.45*ax-.26*ay+.78*az;
    const detail=-.69*nx+.52*ny+.50*nz;

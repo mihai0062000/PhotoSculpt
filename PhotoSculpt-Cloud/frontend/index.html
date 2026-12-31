@@ -78,6 +78,8 @@
 <div class="sliderRow"><label for="anatomy">Face projection <output id="anatomyValue">80%</output><input type="range" id="anatomy" min="0" max="100" step="5" value="80"></label><button id="anatomyReset" class="sliderReset">Default</button></div>
 <div class="sliderRow"><label for="definition">Face definition <output id="definitionValue">70%</output><input type="range" id="definition" min="0" max="100" step="5" value="70"></label><button id="definitionReset" class="sliderReset">Default</button></div>
 <small>Set definition to zero for the previous fit. Set projection to zero for the original relief face.</small>
+<label><input id="shadowGuard" type="checkbox" checked> Reduce photo shadows</label>
+<small>Limits grooves from lighting in the source photo. Changes the STL when projection and definition are active.</small>
 <label><input id="joinNearby" type="checkbox"> Join nearby subjects</label>
 <small>Add one short connecting strip between separated bodies below the faces. Check supports.</small>
 <details id="handsPanel"><summary>Lift visible hands · <span id="handCount">0</span> marks</summary>
@@ -98,7 +100,11 @@
 <div class="sliderRow"><label>Right body height <output id="ratioValue">100%</output><input type="range" id="figureRatio" min="78" max="110" step="1" value="100"></label><button id="ratioReset" class="sliderReset">Default</button></div></div>
 <div id="cutControls"><div class="sliderRow"><label for="groupCut">Foreground cutoff <output id="groupValue">0.30</output><input type="range" id="groupCut" min="0" max=".9" step=".01" value=".30"></label><button id="groupReset" class="sliderReset">Default</button></div>
 <small>Lower to keep more of the photo. Raise to remove distant objects. Check hands before exporting.</small></div>
+<label id="lightRow">Preview light
+<select id="inspectionLight">
+<option value="studio">Studio</option><option value="left">From left</option><option value="right">From right</option><option value="front">Frontal</option>
+</select> · Preview only</label>
 <canvas id="sculpture" width="900" height="900" tabindex="0" aria-label="Group preview. Drag or use arrow keys to rotate."></canvas>
 <nav><button id="resetBust">Reset view</button><button class="primary" id="saveBust" disabled>Export group STL</button></nav>
 <p role="status" id="bustMessage"></p></dialog>
-<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=gap1"></script><script src="app.js?v=gap1"></script><script src="help.js?v=gap1"></script></html>
+<script src="config.js"></script><script src="cloud.js?v=multi1"></script><script src="snap.js?v=15"></script><script src="relief-view.js?v=light2"></script><script src="app.js?v=light2"></script><script src="help.js?v=light2"></script></html>

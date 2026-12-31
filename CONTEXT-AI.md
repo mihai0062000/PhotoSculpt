@@ -730,6 +730,14 @@ Research references include Bambu Lab Make My Statue for the overall portrait wo
 
 Join nearby subjects is off by default. In Multi-photo it can bridge a horizontal gap up to 8% of the frame width between marked components below the lowest chin. It chooses the narrowest continuous band of about 5.5% of the short image dimension. The strip uses existing depth there and the estimated rear. It can require supports. No base or geometry outside the frame is added. A missing face, a gap too wide or a disconnected final grid still blocks the export.
 
+### Light inspection and shadow control
+
+Switch Preview light between Studio, From left, From right and Frontal to inspect the same triangles locally. The inspection modes omit the extra object-space key used by Studio. No depth request or STL change occurs. This is diffuse shading of surface normals, without cast shadows, material effects or a slicer simulation.
+
+Reduce photo shadows is enabled by default for multi-photo sculpture when projection and definition are active. It attenuates brightness steps with consistent gradient direction and limited colour change, scaled to median face width. It acts on the source texture and local face detail. Thin lines with opposing gradients tend to remain. It can mute genuine edges and cannot undo lighting errors in the inferred scene depth. Turn it off to reproduce the earlier result. Standard relief exports remain unchanged.
+
+Validation used two different two-person compositions, including the public two_people.jpg example from ageitgey/face_recognition with obama.jpg and biden.jpg references. Repeat with the same Small 518 model, 160 mm width, 18 mm relief, 0.2 mm pitch, 80% projection and 70% definition. Keep separated subjects joined only when needed. For the lighting sensitivity test, freeze depth and landmarks and multiply one side of a diagonal across the cheek by 0.45 in RGB. Compare absolute changes along the viewing axis in a strip extending 5.5% of face width to either side. The 95th percentile changed from 0.142 to 0.095 mm and 0.152 to 0.093 mm for the public photo, and 0.232 to 0.150 mm and 0.308 to 0.196 mm for the other pair. These numbers measure sensitivity to that perturbation only. No physical print or population-level validation is implied.
+
 ---
 
 # Automatic production releases
