@@ -23,3 +23,5 @@ Preserve recognizable monochrome, printable portraits from original color photos
 ## Photo sculpture acceptance
 
 Always compare the exported photo sculpture against the finished relief STL with matching settings, crop, physical scale, view and light. At zero Face projection require exact retained front triangles. With projection enabled compare the depth change at landmarks and verify unchanged frame bounds. Check the silhouette, bottom extent, profile, rear and closed topology. Do not extend the frame downward, add a pedestal or synthesize the face. Keep private comparison images out of Git.
+
+For each sculpture iteration test the maintainer's photo when available and a different public photo of two people. Record the public source. Keep all test photos and renders out of Git. Show three phone-friendly comparison images from different angles and omit STL attachments unless requested.

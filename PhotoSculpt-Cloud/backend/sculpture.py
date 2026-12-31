@@ -32,11 +32,12 @@ def posterior(x, y, cells, step, heads, scale):
     return 1.6 + scale*depth*np.sqrt(taper*(2-taper))
 
 
-def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence, color, definition, guard):
+def facial_volume(depth, width, height, portraits, offset, pixel_scale, influence, color, definition, guard, contour_fit):
     """Fit a smooth displacement to the difference between relief and face depth."""
     from scipy.interpolate import RBFInterpolator
     ny,nx = depth.shape
     lift = np.zeros_like(depth)
+    protect = np.zeros_like(depth)
     for p,delta in portraits:
         xy = (p[:,:2]-offset)*pixel_scale
         if not (0<=xy[1,0]<width and 0<=xy[1,1]<height):
@@ -70,12 +71,38 @@ def facial_volume(depth, width, height, portraits, offset, pixel_scale, influenc
         # Transition under the jaw into a narrower neck, then the existing shirt.
         neck = .23*np.exp(-((gx/.31)**2 + ((gy-.79)/.45)**2))
         field = np.maximum(field,neck*fade((.59-abs(gx))/.15))*fade((1.04-gy)/.36)
+        if contour_fit:
+            original = field.copy()
+            # Regularize the peripheral band only. Preserve the landmark fit
+            # around the eyes, nose and lips, including off-centre profiles.
+            center = np.mean(q[[33,263,1,61,291]],axis=0)
+            band = fade((abs(gx-center[0])-.28)/.17)
+            field = field + band*(ndi.gaussian_filter(field,3.8)-field)
+            field *= fade((.64-abs(gx))/.12)
+            # When the temples overlap in projection the hidden half can
+            # otherwise fold through the visible cheek.
+            yaw=abs(z[234]-z[454])
+            profile=fade((yaw-.36)/.39)
+            dome=.39*np.sqrt(np.clip(1-((gx+.13*q[1,0])/.69)**2-((gy+.04)/.86)**2,0,1))
+            field=(1-.68*profile)*field+.68*profile*ndi.gaussian_filter(dome,3)*fade((.64-abs(gx))/.13)
+            # Keep the whole visible expression inside an expanded convex hull.
+            from scipy.spatial import ConvexHull, QhullError
+            try:
+                hull=ConvexHull(q[[33,133,362,263,61,291,4,17,168,70,300]])
+                distance=np.maximum.reduce([a*gx+b*gy+c for a,b,c in hull.equations])
+                core=fade((.125-distance)/.105)
+            except QhullError:
+                core=np.zeros_like(field)
+            field+=core*(original-field)
         xs = (np.linspace(0,width,nx)-origin[0])/size
         ys = (np.linspace(height,0,ny)-origin[1])/size
-        cols,rows = np.flatnonzero(abs(xs)<.6),np.flatnonzero(abs(ys)<1.04)
+        cols,rows = np.flatnonzero(abs(xs)<(.65 if contour_fit else .6)),np.flatnonzero(abs(ys)<1.04)
         yy,xx = np.meshgrid((ys[rows]+1)*120/2.04,(xs[cols]+.65)*80/1.3,indexing='ij')
         patch = ndi.map_coordinates(field,[yy,xx],order=3)*size
         area = np.ix_(rows,cols)
+        if contour_fit:
+            trusted=ndi.map_coordinates(core,[yy,xx],order=1)
+            protect[area]=np.maximum(protect[area],trusted)
         # Preserve the original expression and local depth contrast.
         detail = depth[area]-broad[area]
         patch += .5*detail*fade(patch/(size*.22))
@@ -87,10 +114,10 @@ def facial_volume(depth, width, height, portraits, offset, pixel_scale, influenc
                 residual *= guard[area]
             patch += definition*residual*fade(patch/(size*.21))*np.clip(size/48,.5,1.8)
         lift[area] = np.maximum(lift[area],patch)
-    return lift
+    return lift,protect
 
 
-def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
+def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx,rounded):
     # Round the staircase at the silhouette, leaving frame cuts untouched.
     prev = np.zeros(len(face),np.int32)
     prev[j] = i
@@ -100,7 +127,7 @@ def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
     old = xy.copy()
     mid = (face[:,1]+back[:,1])*.5
     strength = min(1.,strength*1.6)
-    for _ in range(24):
+    for _ in range(85 if rounded else 24):
         xy[b] = .5*xy[b]+.25*(xy[a]+xy[c])
         mid[b] = .5*mid[b]+.25*(mid[a]+mid[c])
     # Propagate the relaxed boundary into the neighbouring strip.
@@ -112,12 +139,12 @@ def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
     inside[i] = False
     band = np.zeros(len(face),bool)
     band[b] = True
-    for _ in range(7):
+    for _ in range(14 if rounded else 7):
         band |= inside & band[near].any(axis=0)
     ids = np.flatnonzero(inside & band)
     links = near[:,ids]
     strip = front[band[front].any(axis=1)]
-    for _ in range(12):
+    for _ in range(36 if rounded else 12):
         xy[ids] = xy[links].mean(axis=0)
     xy = old+strength*(xy-old)
     for _ in range(9):
@@ -133,7 +160,7 @@ def blend_rim(face,back,i,j,strength,dx,dy,front,lookup,used,nx):
     for sheet,offset in ((face,-.8),(back,.8)):
         values = sheet[:,1].copy()
         values[b] = mid[b]+offset
-        for _ in range(36):
+        for _ in range(100 if rounded else 36):
             values[ids] = .5*values[ids]+.5*values[links].mean(axis=0)
         sheet[:,1] += strength*(values-sheet[:,1])
 
@@ -204,9 +231,27 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=No
     if heads and job.anatomy:
         if guard is not None:
             guard=np.asarray(Image.fromarray(guard).resize((nx,ny),Image.Resampling.BILINEAR))[::-1]
-        lift = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0,guard)
+        lift,protect = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0,guard,job.contour_fit)
+        if job.contour_fit:
+            from torso import fit,edge_profile
+            step=width/(nx-1)
+            footprint=used.reshape(ny,nx)
+            scale=np.median([head[3] for head in heads])
+            previous=lift
+            lift,back_shape=fit(x,height-y,footprint,heads,lift,step)
+            curve=edge_profile(footprint,step,scale)
+            lift*=curve
+            # Round the perimeter in physical units. Keep the high-frequency
+            # depth field in the interior.
+            spread=min(23,.047*scale/step)
+            band=ndi.gaussian_filter(footprint.astype('f'),spread)
+            peripheral=np.clip((.995-band)*4,0,1)
+            lift+=peripheral*(ndi.gaussian_filter(lift,spread)-lift)
+            lift+=protect*(previous-lift)
+            fitted=np.maximum(1.6-depth,1.6+back_shape*curve*job.rear_scale-smooth)
+            back[:,1]+=min(1.,job.anatomy*1.6)*(fitted.ravel()[used]-back[:,1])
         face[:,1] -= job.anatomy*lift.ravel()[used]
-        blend_rim(face,back,i,j,job.anatomy,width/(nx-1),height/(ny-1),front,lookup,used,nx)
+        blend_rim(face,back,i,j,job.anatomy,width/(nx-1),height/(ny-1),front,lookup,used,nx,job.contour_fit)
     n = len(face)
     triangles = np.vstack((front,front[:,::-1]+n,np.c_[j,i,i+n],np.c_[j,i+n,j+n]))
     return np.vstack((face,back)),triangles,discarded

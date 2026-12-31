@@ -30,6 +30,8 @@ Preserve recognizable monochrome, printable portraits from original color photos
 
 Always compare the exported photo sculpture against the finished relief STL with matching settings, crop, physical scale, view and light. At zero Face projection require exact retained front triangles. With projection enabled compare the depth change at landmarks and verify unchanged frame bounds. Check the silhouette, bottom extent, profile, rear and closed topology. Do not extend the frame downward, add a pedestal or synthesize the face. Keep private comparison images out of Git.
 
+For each sculpture iteration test the maintainer's photo when available and a different public photo of two people. Record the public source. Keep all test photos and renders out of Git. Show three phone-friendly comparison images from different angles and omit STL attachments unless requested.
+
 ---
 
 # 00 • Product goals and handoff
@@ -737,6 +739,14 @@ Switch Preview light between Studio, From left, From right and Frontal to inspec
 Reduce photo shadows is enabled by default for multi-photo sculpture when projection and definition are active. It attenuates brightness steps with consistent gradient direction and limited colour change, scaled to median face width. It acts on the source texture and local face detail. Thin lines with opposing gradients tend to remain. It can mute genuine edges and cannot undo lighting errors in the inferred scene depth. Turn it off to reproduce the earlier result. Standard relief exports remain unchanged.
 
 Validation used two different two-person compositions, including the public two_people.jpg example from ageitgey/face_recognition with obama.jpg and biden.jpg references. Repeat with the same Small 518 model, 160 mm width, 18 mm relief, 0.2 mm pitch, 80% projection and 70% definition. Keep separated subjects joined only when needed. For the lighting sensitivity test, freeze depth and landmarks and multiply one side of a diagonal across the cheek by 0.45 in RGB. Compare absolute changes along the viewing axis in a strip extending 5.5% of face width to either side. The 95th percentile changed from 0.142 to 0.095 mm and 0.152 to 0.093 mm for the public photo, and 0.232 to 0.150 mm and 0.308 to 0.196 mm for the other pair. These numbers measure sensitivity to that perturbation only. No physical print or population-level validation is implied.
+
+### Fit neck and shoulders
+
+In the cloud Photo sculpture preview, toggle **Fit neck and shoulders** to compare with the previous geometry. It defaults on and requires face projection above zero and usable face anchors. The switch applies to preview and export. Zero projection keeps the exact retained relief triangles.
+
+The fit uses occupied horizontal runs and the distance to the silhouette below each chin to estimate the torso axis. The neck bends toward that axis. Smooth unions connect the skull, neck, shoulders and clothing. An expanded convex hull protects expression landmarks while the surrounding field rolls toward the rear. The final rim relaxation can still affect a nose on the silhouette. The back is an estimate. Occluded limbs can merge with clothing, cropped edges stay cut, and a steep profile can leave a ridge.
+
+Regression scene for this iteration: [two people on a football sideline](https://github.com/ultralytics/yolov5/blob/master/data/images/zidane.jpg), no independent reference angles. At 160 mm frame width, 18 mm relief and 0.2 mm pitch, check the forward lean, the extended arm and the far cheek under rotation. Compare with a frontal pair at the same settings. Inspect the exported mesh before printing. Closed topology alone does not establish support requirements or likeness.
 
 ---
 

@@ -81,6 +81,12 @@ class Editor(unittest.TestCase):
         page.click('#anatomyReset')
         page.wait_for_selector('#saveBust:enabled')
         self.assertEqual(calls[-1].anatomy,.8)
+        self.assertTrue(calls[-1].contour_fit)
+        page.uncheck('#contourFit')
+        page.wait_for_selector('#saveBust:enabled')
+        self.assertFalse(calls[-1].contour_fit)
+        page.check('#contourFit')
+        page.wait_for_selector('#saveBust:enabled')
         self.assertTrue(calls[-1].shadow_guard)
         count=len(calls)
         for light in ['left','right','front','studio']:
