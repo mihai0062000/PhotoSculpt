@@ -233,7 +233,7 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=No
             guard=np.asarray(Image.fromarray(guard).resize((nx,ny),Image.Resampling.BILINEAR))[::-1]
         lift,protect = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0,guard,job.contour_fit)
         if job.contour_fit:
-            from torso import fit,edge_profile
+            from torso import fit,edge_profile,under_jaw
             step=width/(nx-1)
             footprint=used.reshape(ny,nx)
             scale=np.median([head[3] for head in heads])
@@ -248,6 +248,7 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=No
             peripheral=np.clip((.995-band)*4,0,1)
             lift+=peripheral*(ndi.gaussian_filter(lift,spread)-lift)
             lift+=protect*(previous-lift)
+            lift=under_jaw(x,height-y,portraits,(left,top),(width/w,height/h),lift,protect)
             fitted=np.maximum(1.6-depth,1.6+back_shape*curve*job.rear_scale-smooth)
             back[:,1]+=min(1.,job.anatomy*1.6)*(fitted.ravel()[used]-back[:,1])
         face[:,1] -= job.anatomy*lift.ravel()[used]

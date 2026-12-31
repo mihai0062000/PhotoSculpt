@@ -120,3 +120,27 @@ class PhotoSculpture(unittest.TestCase):
             self.assertTrue(np.isfinite(side).all())
             self.assertGreater(side[90,68],side[90,32])
             self.assertGreater(side[45:90,80].min(),4)
+
+    def test_jaw_recess_follows_tilt_and_preserves_expression(self):
+        from torso import under_jaw
+        y,x = np.mgrid[:120,:120].astype('f')
+        p = np.full((478,3),60.)
+        p[[234,454],:2] = [[20,40],[100,40]]
+        jaw = [172,136,150,149,176,148,152,377,400,378,379,365,397]
+        u = np.linspace(-30,30,len(jaw))
+        p[jaw,:2] = np.c_[60+u,60-u**2/75]
+        lift = np.full_like(x,20.)
+        def apply(points,mask):
+            return under_jaw(x,y,[(points,None)]*2,(0,0),(1,1),lift,mask)
+        clear = np.zeros_like(x)
+        result = apply(p,clear)
+        self.assertLess(result[68,60],9)
+        self.assertGreater(result[68,60],result[68,51])
+        np.testing.assert_array_equal(result[:43],lift[:43])
+        np.testing.assert_array_equal(result[90:],lift[90:])
+        np.testing.assert_array_equal(apply(p,clear+1),lift)
+        tilted = p.copy()
+        tilted[:,:2] = (p[:,:2]-60) @ [[.8,.6],[-.6,.8]] + 60
+        self.assertAlmostEqual(apply(tilted,clear)[68,54],result[70,60],places=4)
+        p[150] = p[172]
+        np.testing.assert_array_equal(apply(p,clear),lift)

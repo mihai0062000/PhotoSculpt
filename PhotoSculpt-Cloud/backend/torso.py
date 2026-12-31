@@ -90,3 +90,45 @@ def edge_profile(mask, step, size):
     smooth=ndi.gaussian_filter(distance,min(24,max(1,.052*size/step)))
     t=np.clip(np.minimum(distance*1.8,smooth)/(.25*size),0,1)
     return np.sqrt(t*(2-t)).astype('f')
+
+
+def under_jaw(x, y, portraits, offset, scale, lift, protect):
+    """Recess the throat below the observed mandible in face-local coordinates."""
+    from scipy.interpolate import PchipInterpolator
+    jaw = [172,136,150,149,176,148,152,377,400,378,379,365,397]
+    recess = np.zeros_like(lift)
+    for p,_ in portraits:
+        xy = (p[:,:2]-offset)*scale
+        if not (0 <= xy[1,0] <= x.max() and 0 <= xy[1,1] <= y.max()):
+            continue
+        axis = xy[454]-xy[234]
+        size = np.linalg.norm(axis)
+        if size < 1e-5:
+            continue
+        horizontal = axis/size
+        vertical = np.array([-horizontal[1],horizontal[0]])
+        origin = xy[152]
+        line = (xy[jaw]-origin) @ np.stack([horizontal,vertical],axis=1)/size
+        # A self-occluding profile has no reliable bilateral jaw curve.
+        if np.any(np.diff(line[:,0]) <= 0):
+            continue
+        rows = np.flatnonzero(abs(y[:,0]-origin[1]) < size)
+        cols = np.flatnonzero(abs(x[0]-origin[0]) < size)
+        patch = np.ix_(rows,cols)
+        dx,dy = (x[patch]-origin[0])/size,(y[patch]-origin[1])/size
+        u = horizontal[0]*dx+horizontal[1]*dy
+        v = vertical[0]*dx+vertical[1]*dy
+        curve = PchipInterpolator(line[:,0],line[:,1])
+        d = v-curve(np.clip(u,line[0,0],line[-1,0]))
+        edge = np.minimum(u-line[0,0],line[-1,0]-u)
+        # Keep a convex throat between deeper recesses below the jaw angles.
+        width = .41+.09*ramp(v/.30)
+        sides = ramp((edge+.025)/.235)
+        drop = ramp((d+.021)/.096)*(1-ramp((v-.12)/.24))
+        amount = .17+.047*ramp(abs(u)/(.65*width))
+        # Let the centre of the neck come forward below the chin.
+        amount -= .073*ramp((v-.072)/.11)*np.exp(-(u/.17)**2)
+        recess[patch] = np.maximum(recess[patch],size*sides*drop*amount)
+    available = np.maximum(lift,0)
+    ratio = recess/np.maximum(available,1e-6)
+    return lift-recess/(1+ratio**4)**.25*(1-protect)
