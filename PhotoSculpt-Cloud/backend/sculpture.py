@@ -228,10 +228,18 @@ def build(z, raw, job, ratio, outlines, portraits, left, top, rgb=None, guard=No
         size = min(np.median([head[3] for head in heads])/step,max(nx,ny)*.55)
         added = hand_volume(color.astype('f'),marks,size,step)
         face[:,1] -= job.hand_strength*added.ravel()[used]
+    if job.solid_heads and job.anatomy and not heads:
+        raise ValueError("Mark a face in Multi-photo before building solid heads.")
     if heads and job.anatomy:
         if guard is not None:
             guard=np.asarray(Image.fromarray(guard).resize((nx,ny),Image.Resampling.BILINEAR))[::-1]
         lift,protect = facial_volume(depth,width,height,portraits,(left,top),(width/w,height/h),job.settings.influence,color,job.definition if color is not None else 0,guard,job.contour_fit)
+        if job.solid_heads:
+            from head_volume import assemble
+            projection = depth.copy()
+            projection.ravel()[used] = -face[:,1]
+            return (*assemble(projection, lift, cells, portraits, (left,top),
+                              (width/w,height/h), width, height, job, color), discarded)
         if job.contour_fit:
             from torso import fit,edge_profile,under_jaw
             step=width/(nx-1)

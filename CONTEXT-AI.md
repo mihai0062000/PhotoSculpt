@@ -760,6 +760,16 @@ The fixed recess sometimes produced a hard shelf below an already projecting chi
 
 Regression scene: [two people, one behind the other](https://github.com/davisking/dlib/blob/master/examples/faces/2008_001009.jpg), foreground cutoff 0.40, no independent reference angles. Overlapping arms can obstruct the throat. Check front, oblique, near profile and rear. Watch for background remnants and lateral ridges. Regression tests include increasing existing separation and reversing the vertical grid.
 
+### 3D heads and necks · Beta
+
+In Multi-photo, mark each face and attach references, calculate depth, then open Photo sculpture and enable **3D heads and necks**. Use a nonzero Face projection. Turn off to restore the earlier height-field sculpture. Projection zero always bypasses the solid fitter. Prefer similar-height, front-facing people with visible shoulders in a chest-up crop.
+
+The cloud CPU uses head_volume.py and Manifold3D. A fitted procedural skull uses closed elliptical rings in the rolled temple frame. The chin, forehead, head scale and lateral chin displacement come from the marked face landmarks. A front patch samples the projected relief with its reference corrections and RGB details. It is depth-aligned at the nose and blended into the sides. Ring displacements approximate the ears and use visible photo contrast near the hairline. The skull back and hidden neck are estimates. This is not a measured scan or a trained full-head reconstruction.
+
+Separate neck solids overlap both skulls and the torso. A boolean union allows real space beneath the chin. A synthetic horizontal slice tests for distinct jaw and throat contours. The torso is still a closed depth shell, with a fitted shoulder boundary and rounded back. Hands below the boundary keep relief detail. Arms above it can be lost. Close skulls can fuse. The photographic frame clips the union. No stand or lower body is added. Topology checks cannot establish balance, support removal or likeness. Inspect in a slicer, especially beneath the chin.
+
+The torso grid is limited to 285 samples on the long side for preview and 590 for export. The head rings use independent sampling. Compare the preview against the export at multiple angles. Check the original relief at zero projection. The new [public regression photo](https://github.com/davisking/dlib/blob/master/examples/faces/2009_004587.jpg) at cutoff 0.35 stresses staggered heights. Its raised arm is not fully retained. Keep this mode optional while improving body segmentation and hair.
+
 ---
 
 # Automatic production releases
