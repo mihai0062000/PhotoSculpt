@@ -639,7 +639,7 @@ function sculpturePhoto(){
 }
 function bustInputs(){
  if(photoMode)return {rgb:overlay?sculpturePhoto():'',definition:+$('definition').value/100,
-  contour_fit:$('contourFit').checked,shadow_guard:$('shadowGuard').checked,join_nearby:!!overlay&&$('joinNearby').checked,hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
+  solid_heads:!!overlay&&$('solidHeads').checked,contour_fit:$('contourFit').checked,shadow_guard:$('shadowGuard').checked,join_nearby:!!overlay&&$('joinNearby').checked,hand_marks:overlay?handMarks:[],hand_strength:+$('handStrength').value/100,token,settings:cfg,crop_box:cropBox,width:+$('width').value,base:+$('base').value,
   relief:+$('relief').value,pitch:+$('pitch').value,group_cut:+$('groupCut').value,anatomy:overlay?+$('anatomy').value/100:0,rear_scale:+$('rearScale').value/100};
  if(figuresMode)return {token,settings:cfg,relief:+$('relief').value,bust_height:+$('bustHeight').value,
   figure_pose:$('figurePose').value,figure_arm:$('figureArm').value,
@@ -741,7 +741,7 @@ for(const id of ['definition','handStrength']){
  $(id+'Reset').onclick=()=>{$(id).value=$(id).defaultValue;bustChanged();requestBust()};
 }
 $('inspectionLight').onchange=drawStatue;
-$('contourFit').onchange=$('shadowGuard').onchange=$('joinNearby').onchange=()=>requestBust();
+$('solidHeads').onchange=$('contourFit').onchange=$('shadowGuard').onchange=$('joinNearby').onchange=()=>requestBust();
 $('anatomy').oninput=bustChanged;
 $('anatomy').onchange=()=>requestBust();
 $('anatomyReset').onclick=()=>{$('anatomy').value=80;bustChanged();requestBust()};

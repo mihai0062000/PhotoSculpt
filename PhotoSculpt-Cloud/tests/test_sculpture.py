@@ -161,3 +161,25 @@ class PhotoSculpture(unittest.TestCase):
         self.assertGreater(fit(relief)[70,60],fit(lift)[70,60]+6)
         np.testing.assert_allclose(fit(relief),fit(relief,True),atol=1e-5)
         self.assertGreaterEqual(fit(relief).min(),0)
+
+    def test_solid_heads_undercut_and_flat_cut(self):
+        from figures import solid
+        from head_volume import assemble
+        points = np.full((468,2),50.)
+        points[[234,454,10,152,1]] = [[32,40],[68,40],[50,22],[50,64],[50,46]]
+        self.job.solid_heads = True
+        self.job.action = 'sculpture_preview'
+        d = np.full((101,101),4.,dtype='f')
+        v,f = assemble(d,d,np.ones((100,100),bool),[(points,None)],
+                       (0,0),(1,1),100,100,self.job)
+        model = solid(v,f)
+        self.assertEqual(len(model.decompose()),1)
+        self.assertEqual(v[:,2].min(),0)
+        self.assertLessEqual(v[:,2].max(),100)
+        # A horizontal section through the chin meets two separate contours:
+        # front of jaw and recessed neck. A height field cannot do this.
+        self.assertGreaterEqual(model.slice(36.45).num_contour(),2)
+        self.job.anatomy = 0
+        reference = self.export('sculpture')
+        self.job.solid_heads = False
+        np.testing.assert_array_equal(reference,self.export('sculpture'))

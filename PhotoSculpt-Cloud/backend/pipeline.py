@@ -62,6 +62,7 @@ class Job(Config):
     hand_marks:list[tuple[Unit,Unit]]=Field(default_factory=list,max_length=8)
     hand_strength:Unit=.8
     contour_fit:bool=True
+    solid_heads:bool=False
     anatomy:Unit=.8
     rear_scale:float=Field(1,ge=.25,le=1.5)
     group_cut:Unit=.30

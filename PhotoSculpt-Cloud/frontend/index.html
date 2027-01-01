@@ -75,6 +75,8 @@
 <div id="rearControls" hidden>
 <p>The crop sets the frame. The back is estimated. Check the chin and supports before printing.</p>
 <div id="sculptureFaceControls">
+<label><input id="solidHeads" type="checkbox"> 3D heads and necks · Beta</label>
+<small>Fits full skulls to frontal faces. Include shoulders. Hair, ears and hidden surfaces are approximate. Set projection above zero.</small>
 <label><input id="contourFit" type="checkbox" checked> Fit neck and shoulders</label>
 <small>Round the face outline and build the torso inside the crop. Turn off to compare the previous shape.</small>
 <div class="sliderRow"><label for="anatomy">Face projection <output id="anatomyValue">80%</output><input type="range" id="anatomy" min="0" max="100" step="5" value="80"></label><button id="anatomyReset" class="sliderReset">Default</button></div>
